@@ -1,0 +1,56 @@
+/* Survey Showdown — shared design tokens (TV board + host phone) */
+:root {
+  --navy-950: #040A1C;
+  --navy-900: #071230;
+  --navy-850: #0A1840;
+  --navy-800: #0D204F;
+  --navy-700: #132D69;
+  --navy-600: #1A3B86;
+  --blue-600: #1F4FD6;
+  --blue-500: #2F6BFF;
+  --blue-400: #5B8CFF;
+  --blue-300: #8FB3FF;
+  --blue-200: #C4D6FF;
+  --gold-200: #FFF0C2;
+  --gold-300: #FFE39A;
+  --gold-400: #FFD45E;
+  --gold-500: #F5BF36;
+  --gold-600: #E0A01A;
+  --gold-700: #B47B0A;
+  --white: #F4F7FF;
+  --muted: #9DB0DA;
+  --muted-2: #6F84B5;
+  --red-400: #FF6B7A;
+  --red-500: #FF4458;
+  --red-600: #D9233B;
+  --green-400: #4BE3A0;
+  --green-500: #22C981;
+  --glass: rgba(20, 44, 110, 0.42);
+  --glass-strong: rgba(18, 40, 100, 0.72);
+  --line: rgba(143, 179, 255, 0.18);
+  --line-strong: rgba(143, 179, 255, 0.34);
+  --gold-grad: linear-gradient(180deg, #FFF1C4 0%, #FFD65C 38%, #F2B42B 70%, #D99412 100%);
+  --gold-flat: linear-gradient(180deg, #FFDB6E 0%, #F5BF36 55%, #E3A41D 100%);
+  --font: 'Outfit', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-ar: 'Tajawal', 'Segoe UI', Tahoma, 'Geeza Pro', sans-serif;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background: var(--navy-950);
+  color: var(--white);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+button { font: inherit; color: inherit; }
+.num, .tabular { font-variant-numeric: tabular-nums; }
+.ar { font-family: var(--font-ar); direction: rtl; unicode-bidi: isolate; }
+[hidden] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.12s !important; }
+}

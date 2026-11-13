@@ -1,0 +1,8 @@
+# runtime data (host key etc.)
+.runtime/
+# tooling
+node_modules/
+tools/node_modules/
+*.log
+.DS_Store
+Thumbs.db

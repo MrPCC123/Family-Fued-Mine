@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey Showdown</title>
+<meta name="description" content="A family survey showdown game for the big screen.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230A1840'/%3E%3Cpath d='M12 9h40a7 7 0 0 1 7 7v22a7 7 0 0 1-7 7H31l-11 9v-9h-8a7 7 0 0 1-7-7V16a7 7 0 0 1 7-7z' fill='%23F5BF36'/%3E%3Crect x='17' y='27' width='7' height='11' rx='2' fill='%230A1840'/%3E%3Crect x='28.5' y='19' width='7' height='19' rx='2' fill='%230A1840'/%3E%3Crect x='40' y='23' width='7' height='15' rx='2' fill='%230A1840'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Tajawal:wght@500;700;800&display=swap">
+<link rel="stylesheet" href="css/common.css">
+<link rel="stylesheet" href="css/display.css">
+</head>
+<body class="display no-anim">
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFF1C4"/><stop offset=".4" stop-color="#FFD65C"/><stop offset=".75" stop-color="#F2B42B"/><stop offset="1" stop-color="#D99412"/>
+    </linearGradient>
+    <linearGradient id="gX" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE1E5"/><stop offset=".5" stop-color="#FF6B7A"/><stop offset="1" stop-color="#FF3550"/>
+    </linearGradient>
+    <symbol id="i-logo" viewBox="0 0 64 64">
+      <path d="M12 8h40a8 8 0 0 1 8 8v23a8 8 0 0 1-8 8H31l-12 10V47h-7a8 8 0 0 1-8-8V16a8 8 0 0 1 8-8z" fill="url(#gGold)"/>
+      <rect x="17" y="27" width="7" height="13" rx="2" fill="#0A1840"/>
+      <rect x="28.5" y="18" width="7" height="22" rx="2" fill="#0A1840"/>
+      <rect x="40" y="23" width="7" height="17" rx="2" fill="#0A1840"/>
+    </symbol>
+    <symbol id="i-x" viewBox="0 0 100 100">
+      <path d="M22 22 L78 78 M78 22 L22 78" stroke="url(#gX)" stroke-width="17" stroke-linecap="round" fill="none"/>
+    </symbol>
+    <symbol id="i-bolt" viewBox="0 0 48 64">
+      <path d="M30 2 4 38h17l-5 24 28-38H26z" fill="url(#gGold)"/>
+    </symbol>
+    <symbol id="i-trophy" viewBox="0 0 120 120">
+      <path d="M33 22H15c0 20 9 31 23 33" stroke="url(#gGold)" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M87 22h18c0 20-9 31-23 33" stroke="url(#gGold)" stroke-width="7" fill="none" stroke-linecap="round"/>
+      <path d="M30 12h60v24c0 21-13 36-30 36S30 57 30 36z" fill="url(#gGold)"/>
+      <path d="M60 24l4.6 9.3 10.3 1.5-7.4 7.3 1.7 10.2L60 47.5l-9.2 4.8 1.7-10.2-7.4-7.3 10.3-1.5z" fill="#0A1840" opacity=".85"/>
+      <rect x="53" y="70" width="14" height="16" fill="url(#gGold)"/>
+      <rect x="38" y="85" width="44" height="12" rx="4" fill="url(#gGold)"/>
+      <rect x="31" y="97" width="58" height="12" rx="5" fill="#B47B0A"/>
+    </symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24">
+      <path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.7h4l.4-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/>
+    </symbol>
+  </defs>
+</svg>
+
+<div id="bg" aria-hidden="true"><div class="beam"></div><div class="beam b2"></div><div class="beam b3"></div><div class="dots"></div><div class="floor"></div></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<div id="stage">
+
+  <!-- ============ LOBBY ============ -->
+  <section class="screen" id="scr-lobby">
+    <div class="lobby-left">
+      <div class="brand-badge"><svg class="logo"><use href="#i-logo"/></svg><span>WE ASKED 100 PEOPLE</span><span class="ar">سألنا ١٠٠ شخص</span></div>
+      <div class="brand-word1">SURVEY</div>
+      <div class="brand-word2 gold-text">SHOWDOWN</div>
+      <div class="lobby-teams"><div class="lt" id="lobbyTeam0">Falcons</div><div class="vs">VS</div><div class="lt" id="lobbyTeam1">Olives</div></div>
+      <div class="lobby-hint" id="lobbyHint"></div>
+    </div>
+    <div class="lobby-right">
+      <div class="qr-card" id="qrCard">
+        <div class="qr-title" id="qrTitle">Scan to be the host</div>
+        <div class="qr-sub" id="qrSub">Phone on the same Wi-Fi as this laptop</div>
+        <div class="qr-box" id="qrBox"></div>
+        <div class="qr-url" id="qrUrl"></div>
+        <div class="qr-alt" id="qrAlt"></div>
+        <div class="qr-status" id="qrStatus"><span class="dot"></span><span>Waiting for a host…</span></div>
+      </div>
+    </div>
+    <div class="keys-hint"><span><kbd>F</kbd>Fullscreen</span><span><kbd>H</kbd>Host on this laptop</span><span><kbd>S</kbd>Settings</span><span><kbd>?</kbd>Keyboard shortcuts</span></div>
+  </section>
+
+  <!-- ============ ROUND INTRO ============ -->
+  <section class="screen" id="scr-intro">
+    <div class="intro-wrap">
+      <div class="intro-label" id="introLabel">ROUND</div>
+      <div class="intro-num gold-text" id="introNum">1</div>
+      <div class="intro-mult" id="introMult" hidden></div>
+      <div class="intro-cat" id="introCat"></div>
+    </div>
+  </section>
+
+  <!-- ============ BOARD ============ -->
+  <section class="screen" id="scr-board">
+    <header class="b-head">
+      <div class="team-card" id="team0"><div class="tc-tag">PLAYING</div><div class="tc-name"></div><div class="tc-score">0</div></div>
+      <div class="b-center">
+        <div class="b-round" id="bRound">ROUND 1</div>
+        <div class="bank" id="bank"><div class="bank-val gold-text" id="bankVal">0</div></div>
+        <div class="strikes" id="strikes"><span></span><span></span><span></span></div>
+      </div>
+      <div class="team-card" id="team1"><div class="tc-tag">PLAYING</div><div class="tc-name"></div><div class="tc-score">0</div></div>
+    </header>
+    <div class="q-card" id="qCard"><div class="q-text" id="qText"></div><div class="q-ar ar" id="qAr" hidden></div></div>
+    <div class="board" id="board"></div>
+    <footer class="b-foot">
+      <div class="round-dots" id="roundDots"></div>
+      <div class="phase-pill" id="phasePill"></div>
+      <div class="mini-qr" id="miniQr" hidden><div class="t">Host<br><b>scan to join</b></div><div class="q"></div></div>
+    </footer>
+  </section>
+
+  <!-- ============ LIGHTNING ROUND ============ -->
+  <section class="screen" id="scr-lightning">
+    <div class="ln-head">
+      <div class="ln-title gold-text"><svg class="bolt"><use href="#i-bolt"/></svg>LIGHTNING ROUND</div>
+      <div class="ln-team" id="lnTeam"></div>
+    </div>
+    <div class="ln-body">
+      <div class="ln-col" id="lnCol0"><div class="ln-col-head"><span class="nm">PLAYER 1</span><span class="sum">0</span></div><div class="ln-cover">Player 1's answers<br>are hidden</div></div>
+      <div class="ln-mid">
+        <div class="timer idle" id="lnTimer">
+          <svg viewBox="0 0 200 200"><circle class="track" cx="100" cy="100" r="88"/><circle class="prog" id="lnProg" cx="100" cy="100" r="88"/></svg>
+          <div class="timer-num" id="lnTime">20</div>
+          <div class="timer-label">SECONDS</div>
+        </div>
+        <div class="ln-total">
+          <div class="lbl">TOTAL</div>
+          <div class="val gold-text" id="lnTotal">0</div>
+          <div class="goal">GOAL <b id="lnGoal">200</b></div>
+          <div class="ln-bar" id="lnBar"><i></i></div>
+        </div>
+      </div>
+      <div class="ln-col" id="lnCol1"><div class="ln-col-head"><span class="nm">PLAYER 2</span><span class="sum">0</span></div><div class="ln-cover">Player 1's answers<br>are hidden</div></div>
+    </div>
+    <div class="ln-q" id="lnQ"><span class="qn">Q1</span><span class="qt"></span></div>
+  </section>
+
+  <!-- ============ FINAL ============ -->
+  <section class="screen" id="scr-final">
+    <div class="fin-wrap">
+      <div class="fin-trophy"><svg><use href="#i-trophy"/></svg></div>
+      <div class="fin-label">WINNERS</div>
+      <div class="fin-name gold-text" id="finName"></div>
+      <div class="fin-scores" id="finScores"></div>
+      <div class="fin-ln" id="finLn"></div>
+    </div>
+  </section>
+
+  <!-- ============ OVERLAYS ============ -->
+  <div id="xOverlay" aria-hidden="true"></div>
+  <div id="banner" aria-live="polite"><div class="b1"></div><div class="b2"></div><div class="b3"></div></div>
+  <div id="toast" role="status"></div>
+
+  <div class="modal-wrap" id="settingsWrap"><div class="modal" id="settingsModal"></div></div>
+  <div class="modal-wrap" id="helpWrap">
+    <div class="modal help">
+      <button class="close-x" data-close="help" aria-label="Close">✕</button>
+      <h2>Keyboard shortcuts</h2>
+      <p class="lead">The host normally runs the game from a phone — these keys work on the laptop as a backup.</p>
+      <h3>Main rounds</h3>
+      <div class="help-grid">
+        <div><kbd>1</kbd>–<kbd>8</kbd><span>Reveal answer 1–8</span></div>
+        <div><kbd>X</kbd><span>Wrong answer / strike</span></div>
+        <div><kbd>Left Shift</kbd><span>Team 1 buzzer (face-off)</span></div>
+        <div><kbd>Right Shift</kbd><span>Team 2 buzzer (face-off)</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Pick team (buzz / control)</span></div>
+        <div><kbd>P</kbd> / <kbd>O</kbd><span>Face-off winner plays / passes</span></div>
+        <div><kbd>Space</kbd> / <kbd>Enter</kbd><span>Continue (next step)</span></div>
+        <div><kbd>R</kbd><span>Reveal remaining answers</span></div>
+        <div><kbd>Z</kbd><span>Undo last action</span></div>
+        <div><kbd>W</kbd><span>Swap the question (before reveals)</span></div>
+      </div>
+      <h3>Lightning Round</h3>
+      <div class="help-grid">
+        <div><kbd>Space</kbd><span>Start / pause the timer</span></div>
+        <div><kbd>Enter</kbd><span>Reveal the next answer</span></div>
+        <div><kbd>N</kbd><span>Next player / finish</span></div>
+        <div><kbd>D</kbd><span>Duplicate-answer buzzer</span></div>
+      </div>
+      <h3>Anytime</h3>
+      <div class="help-grid">
+        <div><kbd>F</kbd><span>Fullscreen</span></div>
+        <div><kbd>H</kbd><span>Open host panel on this laptop</span></div>
+        <div><kbd>S</kbd><span>Settings (sound, teams, rounds…)</span></div>
+        <div><kbd>M</kbd><span>Mute / unmute</span></div>
+        <div><kbd>Q</kbd><span>Show / hide the host QR code</span></div>
+        <div><kbd>?</kbd><span>This help</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<button id="gear" aria-label="Settings" title="Settings (S)"><svg><use href="#i-gear"/></svg></button>
+<div id="unlock" role="button" tabindex="0">🔊 Click once to turn on sound &amp; go fullscreen</div>
+
+<script src="js/questions.js"></script>
+<script src="js/qr.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/net.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/display.js"></script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+/*
+ * Survey Showdown — messaging between the TV board, host phones and buzzers.
+ *
+ * Transports (used together; duplicates are filtered by message id):
+ *   1. Local server  — Server-Sent Events (/api/stream) + POST (/api/send).
+ *                      Falls back to polling (/api/poll) if SSE is unavailable
+ *                      (e.g. the PowerShell server).
+ *   2. Same computer — BroadcastChannel + localStorage events, so a host window
+ *                      on the laptop works even when index.html is opened directly.
+ */
+(function (global) {
+  'use strict';
+
+  const params = new URLSearchParams(location.search);
+  const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
+  const CHANNEL = 'survey-showdown-v1';
+
+  class Link {
+    /**
+     * @param {'display'|'host'|'buzzer'} role
+     * @param {{key?:string, onMessage?:Function, onStatus?:Function, onConnect?:Function}} opts
+     */
+    constructor(role, opts) {
+      opts = opts || {};
+      this.role = role;
+      this.key = opts.key || params.get('k') || '';
+      this.onMessage = opts.onMessage || function () {};
+      this.onStatus = opts.onStatus || function () {};
+      this.onConnect = opts.onConnect || function () {};
+      this.seen = new Map();
+      this.status = { online: false, mode: 'none', denied: false, display: 0, host: 0, buzzer: 0 };
+      this.isHttp = /^https?:$/.test(location.protocol);
+      this.pollId = uid();
+      this.pollSeq = -1;
+      this.polling = false;
+      this.es = null;
+      this.sseFails = 0;
+      this.setupLocal();
+      if (this.isHttp) this.connect();
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) this.ensure(); });
+      global.addEventListener('online', () => this.ensure());
+      global.addEventListener('pageshow', () => this.ensure());
+    }
+
+    /* ---------------- sending ---------------- */
+    send(type, data) {
+      const msg = Object.assign({ type: type, id: uid(), from: this.role, t: Date.now() }, data || {});
+      this.seen.set(msg.id, Date.now());
+      const raw = JSON.stringify(msg);
+      try { if (this.bc) this.bc.postMessage(raw); } catch (e) { /* ignore */ }
+      try { localStorage.setItem('ss.bus.' + this.role, raw); } catch (e) { /* storage full or blocked */ }
+      if (this.isHttp && !this.status.denied) {
+        fetch('/api/send?role=' + this.role + '&k=' + encodeURIComponent(this.key), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: raw,
+          keepalive: raw.length < 60000,
+          cache: 'no-store'
+        }).then(r => { if (r.status === 403) this.setStatus({ denied: true, online: false }); })
+          .catch(() => { /* will resync on reconnect */ });
+      }
+      return msg;
+    }
+
+    /* ---------------- receiving ---------------- */
+    handleRaw(raw) {
+      let m;
+      try { m = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch (e) { return; }
+      if (!m || typeof m !== 'object') return;
+      if (m.type === 'presence') {
+        this.setStatus({ display: m.display || 0, host: m.host || 0, buzzer: m.buzzer || 0 });
+        return;
+      }
+      if (!m.id || this.seen.has(m.id)) return;
+      this.seen.set(m.id, Date.now());
+      if (this.seen.size > 600) {
+        const cut = Date.now() - 120000;
+        for (const [k, t] of this.seen) if (t < cut) this.seen.delete(k);
+      }
+      if (m.from === this.role) return;          // ignore messages from my own role
+      try { this.onMessage(m); } catch (e) { console.error(e); }
+    }
+
+    setStatus(patch) {
+      const before = JSON.stringify(this.status);
+      Object.assign(this.status, patch);
+      if (JSON.stringify(this.status) !== before) {
+        try { this.onStatus(Object.assign({}, this.status)); } catch (e) { console.error(e); }
+      }
+    }
+
+    /* ---------------- local (same computer) ---------------- */
+    setupLocal() {
+      try {
+        this.bc = new BroadcastChannel(CHANNEL);
+        this.bc.onmessage = e => this.handleRaw(e.data);
+      } catch (e) { this.bc = null; }
+      global.addEventListener('storage', e => {
+        if (e.key && e.key.indexOf('ss.bus.') === 0 && e.newValue) this.handleRaw(e.newValue);
+      });
+    }
+
+    /* ---------------- server: SSE with polling fallback ---------------- */
+    connect() {
+      if (!this.isHttp || this.polling) return;
+      if (!global.EventSource) return this.startPolling();
+      this.closeES();
+      let opened = false;
+      const es = new EventSource('/api/stream?role=' + this.role + '&k=' + encodeURIComponent(this.key));
+      this.es = es;
+      es.onopen = () => {
+        opened = true;
+        this.sseFails = 0;
+        this.setStatus({ online: true, mode: 'live', denied: false });
+        try { this.onConnect(); } catch (e) { console.error(e); }
+      };
+      es.onmessage = e => this.handleRaw(e.data);
+      es.onerror = () => {
+        if (this.es !== es) return;
+        this.setStatus({ online: false });
+        if (es.readyState === 2 /* CLOSED */) {
+          this.closeES();
+          // Find out why: bad key (403), no SSE support (404 -> poll) or server down.
+          this.probe().then(kind => {
+            if (kind === 'denied') this.setStatus({ denied: true });
+            else if (kind === 'poll' || (!opened && ++this.sseFails >= 2)) this.startPolling();
+            else setTimeout(() => this.connect(), 1500);
+          });
+        }
+      };
+    }
+
+    probe() {
+      return fetch('/api/poll?role=' + this.role + '&k=' + encodeURIComponent(this.key) + '&id=' + this.pollId + '&since=999999999', { cache: 'no-store' })
+        .then(r => r.status === 403 ? 'denied' : (r.ok ? 'poll' : 'down'))
+        .catch(() => 'down');
+    }
+
+    closeES() {
+      if (this.es) { try { this.es.close(); } catch (e) { /* ignore */ } }
+      this.es = null;
+    }
+
+    startPolling() {
+      if (this.polling) return;
+      this.closeES();
+      this.polling = true;
+      this.pollSeq = -1;
+      const tick = () => {
+        if (!this.polling) return;
+        const url = '/api/poll?role=' + this.role + '&k=' + encodeURIComponent(this.key) +
+          '&id=' + this.pollId + '&since=' + this.pollSeq;
+        fetch(url, { cache: 'no-store' })
+          .then(r => {
+            if (r.status === 403) { this.setStatus({ online: false, denied: true }); return null; }
+            return r.json();
+          })
+          .then(j => {
+            if (!j) return;
+            const wasOnline = this.status.online;
+            this.pollSeq = j.seq;
+            this.setStatus(Object.assign({ online: true, mode: 'poll', denied: false }, j.presence || {}));
+            if (!wasOnline) { try { this.onConnect(); } catch (e) { console.error(e); } }
+            (j.msgs || []).forEach(m => this.handleRaw(m));
+          })
+          .catch(() => this.setStatus({ online: false }))
+          .then(() => setTimeout(tick, this.status.denied ? 4000 : (document.hidden ? 1500 : 280)));
+      };
+      tick();
+    }
+
+    /** Called when the page becomes visible again (phones suspend connections). */
+    ensure() {
+      if (!this.isHttp) return;
+      if (this.polling) return;
+      if (!this.es || this.es.readyState === 2) this.connect();
+    }
+  }
+
+  global.SSLink = Link;
+  global.SSParams = params;
+})(window);
