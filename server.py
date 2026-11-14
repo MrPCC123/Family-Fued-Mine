@@ -272,8 +272,25 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def already_running(port):
+    """True if a Survey Showdown server already answers on this port."""
+    import urllib.request
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api/info", timeout=1.5) as r:
+            return bool(json.loads(r.read().decode("utf-8")).get("server"))
+    except Exception:
+        return False
+
+
 def main():
     port = int(arg("--port", os.environ.get("PORT", "8090")))
+    if already_running(port):
+        print("\n  Survey Showdown is already running (another window) — opening the board.")
+        print("  You can close this window.\n")
+        if "--open" in sys.argv:
+            webbrowser.open(f"http://localhost:{port}/")
+        time.sleep(3)
+        return
     httpd = None
     for p in range(port, port + 20):
         try:

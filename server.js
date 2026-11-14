@@ -231,10 +231,32 @@ function createServer(port) {
   return server;
 }
 
+/** Is a Survey Showdown server already answering on this port? */
+function probeExisting(port) {
+  return new Promise(resolve => {
+    const req = http.get({ host: '127.0.0.1', port, path: '/api/info', timeout: 1500 }, res => {
+      let body = '';
+      res.on('data', d => { body += d; });
+      res.on('end', () => { try { resolve(!!JSON.parse(body).server); } catch (e) { resolve(false); } });
+    });
+    req.on('error', () => resolve(false));
+    req.on('timeout', () => { req.destroy(); resolve(false); });
+  });
+}
+
 function listen(port, attempt) {
   const server = createServer(port);
-  server.once('error', err => {
-    if (err.code === 'EADDRINUSE' && attempt < 20) return listen(port + 1, attempt + 1);
+  server.once('error', async err => {
+    if (err.code === 'EADDRINUSE') {
+      if (attempt === 0 && await probeExisting(port)) {
+        console.log('\n  Survey Showdown is already running (another window) — opening the board.');
+        console.log('  You can close this window.\n');
+        if (OPEN_BROWSER) openBrowser('http://localhost:' + port + '/');
+        setTimeout(() => process.exit(0), 4000);
+        return;
+      }
+      if (attempt < 20) return listen(port + 1, attempt + 1);
+    }
     console.error('\n  Could not start the server: ' + err.message);
     process.exit(1);
   });
