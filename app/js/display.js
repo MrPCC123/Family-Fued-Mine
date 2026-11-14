@@ -166,6 +166,9 @@
     });
   }
   setInterval(broadcast, 12000);
+  // if the board window was hidden/minimised, resync the phones as soon as it's back
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) broadcast(); });
+  window.addEventListener('focus', () => broadcast());
 
   /* ================================================================== */
   /* engine                                                             */
