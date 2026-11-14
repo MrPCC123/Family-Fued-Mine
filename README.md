@@ -163,7 +163,8 @@ tools/              tests & validators (dev only)
 - **Tests:**
   ```
   cd tools && npm install   # once: installs jsQR for the QR test
-  npm test                  # QR round-trip, question validator, engine game-flow tests
+  npm test                  # QR round-trip, question validator, engine + server tests
+  node review-questions.js  # flags near-duplicate questions / give-away answers to review
   ```
 
 History: see [CHANGELOG.md](CHANGELOG.md). Every change is a local git commit
