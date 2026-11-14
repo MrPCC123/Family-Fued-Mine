@@ -170,9 +170,12 @@
         if (f.length) fresh = f;
       }
       // never two near-duplicate questions (same group) in one game
+      // (near the end of a full cycle, re-using an old question beats a near-duplicate)
       const usedGroups = new Set((s.gameQ || []).map(id => (this.bankIndex.get(id) || {}).g).filter(Boolean));
       if (usedGroups.size) {
-        const f = fresh.filter(q => !q.g || !usedGroups.has(q.g));
+        const groupOk = q => !q.g || !usedGroups.has(q.g);
+        let f = fresh.filter(groupOk);
+        if (!f.length) f = pool.filter(groupOk);
         if (f.length) fresh = f;
       }
       // Pick a topic first (avoiding topics already played this game) for variety,
