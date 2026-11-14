@@ -207,6 +207,33 @@ test('one topic per round where possible (variety)', () => {
   assert.strictEqual(new Set(cats).size, 5, cats.join(','));
 });
 
+test('lightning sets never contain two overlapping questions', () => {
+  const g = newGame();
+  const byId = new Map(g.ctx.SS_QUESTIONS.lightning.map(q => [q.id, q]));
+  for (let i = 0; i < 300; i++) {
+    const set = g.eng.pickLightning(5, []);
+    assert.strictEqual(set.length, 5);
+    const groups = set.map(q => byId.get(q.id).g).filter(Boolean);
+    assert.strictEqual(new Set(groups).size, groups.length, 'dup group in ' + set.map(q => q.id).join(','));
+  }
+});
+
+test('a game never repeats an overlap group (6 rounds, 200 games)', () => {
+  const g = newGame({ rounds: 6, lightning: false });
+  const byId = new Map(g.ctx.SS_QUESTIONS.main.map(q => [q.id, q]));
+  for (let game = 0; game < 200; game++) {
+    g.eng.dispatch({ c: 'start' });
+    const groups = [];
+    for (let r = 0; r < 6; r++) {
+      const q = byId.get(g.s().round.qid);
+      if (q.g) groups.push(q.g);
+      g.eng.dispatch({ c: 'show' }); g.eng.dispatch({ c: 'buzz', team: 0 }); g.eng.dispatch({ c: 'reveal', i: 0 });
+      g.eng.dispatch({ c: 'award', team: 0 }); g.eng.dispatch({ c: 'next' });
+    }
+    assert.strictEqual(new Set(groups).size, groups.length, 'game ' + game + ': ' + groups.join(','));
+  }
+});
+
 test('tie after last round → tiebreaker round ×3', () => {
   const g = newGame({ rounds: 1, lightning: false });
   g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });

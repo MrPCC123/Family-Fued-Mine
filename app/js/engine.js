@@ -169,6 +169,12 @@
         const f = fresh.filter(q => q.a.length <= opts.maxAnswers);
         if (f.length) fresh = f;
       }
+      // never two near-duplicate questions (same group) in one game
+      const usedGroups = new Set((s.gameQ || []).map(id => (this.bankIndex.get(id) || {}).g).filter(Boolean));
+      if (usedGroups.size) {
+        const f = fresh.filter(q => !q.g || !usedGroups.has(q.g));
+        if (f.length) fresh = f;
+      }
       // Pick a topic first (avoiding topics already played this game) for variety,
       // with a little extra weight on the home & heritage questions.
       const playedCats = new Set((s.gameQ || []).map(id => (this.bankIndex.get(id) || {}).cat));
@@ -187,15 +193,26 @@
 
     pickLightning(count, exclude) {
       const ex = new Set(exclude || []);
+      const avoidGroups = new Set(Array.from(ex).map(id => (this.bankIndex.get(id) || {}).g).filter(Boolean));
       let pool = this.bank.lightning.filter(q => !ex.has(q.id));
       let fresh = pool.filter(q => !this.used.has(q.id));
-      if (fresh.length < count) {
+      if (fresh.length < count * 2) {
         pool.forEach(q => this.used.delete(q.id));
         fresh = pool.slice();
       }
       const out = [];
       const copy = fresh.slice();
-      while (out.length < count && copy.length) out.push(copy.splice(Math.floor(Math.random() * copy.length), 1)[0]);
+      // first pass: one question per overlap group; second pass fills up if needed
+      for (let pass = 0; pass < 2 && out.length < count; pass++) {
+        const pick = copy.filter(q => pass === 1 || !q.g || !avoidGroups.has(q.g));
+        while (out.length < count && pick.length) {
+          const q = pick.splice(Math.floor(Math.random() * pick.length), 1)[0];
+          if (pass === 0 && q.g && avoidGroups.has(q.g)) continue;
+          out.push(q);
+          copy.splice(copy.indexOf(q), 1);
+          if (q.g) avoidGroups.add(q.g);
+        }
+      }
       out.forEach(q => this.used.add(q.id));
       save(LS.used, Array.from(this.used));
       return out;
