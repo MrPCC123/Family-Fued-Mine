@@ -340,11 +340,15 @@
     return h + '</div>';
   }
 
+  /** Arabic subtitle for an answer ('' when subtitles are off or there's no translation). */
+  const arOf = (text, qid) => (S.settings.arabic && window.SSAnswerAr ? window.SSAnswerAr(text, qid) : '');
+  const arSmall = (text, qid) => { const a = arOf(text, qid); return a ? '<small class="ar">' + esc(a) + '</small>' : ''; };
+
   function answerList(r, preview) {
     return '<div class="answers">' + r.answers.map((a, i) => {
       const cls = 'ans' + (a.shown ? ' shown' : '') + (a.late ? ' late' : '');
       const attrs = preview || a.shown ? '' : 'data-c="reveal" data-i="' + i + '"';
-      return '<button class="' + cls + '" ' + attrs + '><span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx">' + esc(a.text) + '</span><span class="pt">' + a.pts + '</span></button>';
+      return '<button class="' + cls + '" ' + attrs + '><span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx">' + esc(a.text) + arSmall(a.text, r.qid) + '</span><span class="pt">' + a.pts + '</span></button>';
     }).join('') + '</div>';
   }
 
@@ -424,12 +428,12 @@
           html += '<p class="ln-p1">Player 1 said: <b>' + esc(e0.text || (e0.i === -1 ? 'no match' : '—')) + '</b> (' + e0.pts + ')</p>';
         }
         if (ln.stage === 'ready' && p === 0) {
-          html += '<div class="ln-chips">' + q.answers.map(a => '<span class="lchip" style="cursor:default">' + esc(a.text) + '<i>' + a.pts + '</i></span>').join('') + '</div>' +
+          html += '<div class="ln-chips">' + q.answers.map(a => '<span class="lchip" style="cursor:default"><span>' + esc(a.text) + arSmall(a.text, q.id) + '</span><i>' + a.pts + '</i></span>').join('') + '</div>' +
             '<div class="mt">' + btn('↻ Swap this question', 'data-c="lnSwap" data-q="' + qi + '"', 'sm') + '</div>';
         } else {
           const p1i = p === 1 ? ln.entries[0][qi].i : null;
           html += '<div class="ln-chips">' + q.answers.map((a, ai) =>
-            '<button class="lchip' + (e.i === ai ? ' sel' : '') + (p1i === ai ? ' taken' : '') + '" data-c="lnAnswer" data-q="' + qi + '" data-i="' + ai + '">' + esc(a.text) + '<i>' + a.pts + '</i></button>').join('') +
+            '<button class="lchip' + (e.i === ai ? ' sel' : '') + (p1i === ai ? ' taken' : '') + '" data-c="lnAnswer" data-q="' + qi + '" data-i="' + ai + '"><span>' + esc(a.text) + arSmall(a.text, q.id) + '</span><i>' + a.pts + '</i></button>').join('') +
             '<button class="lchip none" data-ln-none="' + qi + '">✕ Not on the list — 0 points</button></div>' +
             '<div class="field"><input class="inp" id="lnTxt' + p + '_' + qi + '" data-lntext="' + qi + '" maxlength="40" placeholder="What did they say? (optional, shows on TV)" value="' + esc(ui.lnText[p + '_' + qi] || '') + '" autocomplete="off"></div>' +
             '<div class="grid2 mt">' + btn('Pass ↷', 'data-c="lnPass" data-q="' + qi + '"', 'sm') + (e.i !== null ? btn('Clear', 'data-c="lnClear" data-q="' + qi + '"', 'sm') : '<span></span>') + '</div>';

@@ -194,6 +194,18 @@
     while (s > min && (el.scrollHeight > maxH + 1 || el.scrollWidth > el.clientWidth + 1)) { s -= 2; el.style.fontSize = s + 'px'; }
   }
   const fitAnswer = el => fitBlock(el, 50, 38, 24, 110);
+  /** Fits a board tile: English alone gets the full height; with an Arabic subtitle both share it. */
+  function fitTile(t) {
+    const txt = t.querySelector('.ans-text');
+    if (!t.classList.contains('has-ar')) { fitAnswer(txt); return; }
+    fitBlock(txt, 44, 32, 22, 62);
+    fitLine(t.querySelector('.ans-ar'), 32, 18);
+  }
+  /** Arabic subtitle for an answer, or '' when subtitles are off or there's no translation (custom questions). */
+  function arabicFor(text, qid) {
+    const st = engine.state.settings;
+    return st && st.arabic && window.SSAnswerAr ? window.SSAnswerAr(text, qid) : '';
+  }
   function fitQuestion() {
     const el = $('#qText');
     const hasAr = !$('#qAr').hidden;
@@ -231,7 +243,7 @@
     const t = document.createElement('div');
     t.className = 'tile empty';
     t.innerHTML = '<div class="tile-inner"><div class="face front"><span class="num"></span></div>' +
-      '<div class="face back"><div class="ans"><div class="ans-text"></div></div><div class="pts"></div></div></div>';
+      '<div class="face back"><div class="ans"><div class="ans-text"></div><div class="ans-ar ar"></div></div><div class="pts"></div></div></div>';
     boardEl.appendChild(t);
     tiles.push(t);
   }
@@ -269,11 +281,18 @@
     (fx || []).forEach(f => { if (f.k === 'reveal' && f.stagger) stagger[f.i] = f.stagger; });
     tiles.forEach((t, k) => {
       const a = r.answers[k];
-      if (!a) { t.className = 'tile empty'; return; }
+      if (!a) { t.className = 'tile empty'; t.querySelector('.ans-text').dataset.v = ''; return; }   // forget the text so a later question re-fits it
       t.classList.remove('empty');
       t.querySelector('.num').textContent = k + 1;
       const txt = t.querySelector('.ans-text');
-      if (txt.dataset.v !== a.text) { txt.dataset.v = a.text; txt.textContent = a.text; fitAnswer(txt); }
+      const ar = arabicFor(a.text, r.qid);
+      if (txt.dataset.v !== a.text || txt.dataset.ar !== ar) {
+        txt.dataset.v = a.text; txt.dataset.ar = ar;
+        txt.textContent = a.text;
+        t.querySelector('.ans-ar').textContent = ar;
+        t.classList.toggle('has-ar', !!ar);
+        fitTile(t);
+      }
       t.querySelector('.pts').textContent = a.pts;
       t.classList.toggle('top', k === 0);
       if (a.shown && !t.classList.contains('shown')) {
@@ -556,7 +575,11 @@
         const k = p + '-' + q;
         const span = row.querySelector('.ln-ans span');
         const text = e.text || (e.i === -1 ? '—' : '');
-        if (span.textContent !== text) span.textContent = text;
+        const ar = e.i !== null && e.i >= 0 ? arabicFor(e.text, ln.qs[q].id) : '';
+        if (span.dataset.v !== text + '|' + ar) {
+          span.dataset.v = text + '|' + ar;
+          span.innerHTML = esc(text) + (ar ? '<b class="ln-ar ar">' + esc(ar) + '</b>' : '');
+        }
         row.querySelector('.ln-pts').textContent = e.pts;
         const wasShown = row.classList.contains('shown');
         row.classList.toggle('shown', !!e.shown);
@@ -1085,7 +1108,7 @@
   setInterval(renderPresence, 5000);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => {
-      tiles.forEach(t => { const x = t.querySelector('.ans-text'); if (x.dataset.v) fitAnswer(x); });
+      tiles.forEach(t => { if (t.querySelector('.ans-text').dataset.v) fitTile(t); });
       fitQuestion();
       if (engine.state.screen === 'final') renderFinal(engine.state);
     });

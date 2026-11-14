@@ -280,7 +280,15 @@ body.reduce .front::after { animation: none; }
   background: var(--gold-flat); box-shadow: inset 2px 0 0 rgba(255, 255, 255, 0.45);
 }
 .tile.late .back { background: linear-gradient(180deg, #2A3E72, #1D2D58); border-color: rgba(143, 179, 255, 0.28); box-shadow: none; }
+.back .ans-ar { display: none; }
+.tile.has-ar .back .ans { flex-direction: column; align-items: stretch; justify-content: center; gap: 2px; }
+.tile.has-ar .back .ans-text { flex: none; max-height: 64px; }
+.tile.has-ar .back .ans-ar {
+  display: block; width: 100%; font-size: 32px; font-weight: 700; line-height: 1.12; text-align: left;
+  color: #DCE7FF; opacity: 0.92; white-space: nowrap; overflow: hidden;
+}
 .tile.late .back .ans-text { color: rgba(244, 247, 255, 0.82); text-shadow: none; }
+.tile.late .back .ans-ar { color: rgba(220, 231, 255, 0.7); }
 .tile.late .back .pts { background: rgba(255, 255, 255, 0.07); color: var(--blue-200); box-shadow: none; }
 .tile.empty .front { background: rgba(10, 24, 64, 0.32); border: 2px solid rgba(143, 179, 255, 0.07); box-shadow: none; }
 .tile.empty .front::after, .tile.empty .num { display: none; }
@@ -384,6 +392,10 @@ body.locked:not([data-screen=lobby]) #toast { top: 96px; }
 .ln-row .ln-ans { display: flex; align-items: center; padding: 0 28px; min-width: 0; }
 .ln-row .ln-ans span { display: block; width: 100%; font-size: 44px; font-weight: 700; opacity: 0; transform: translateX(-24px); transition: opacity 0.45s, transform 0.45s; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ln-row.shown .ln-ans span { opacity: 1; transform: none; }
+.ln-row .ln-ans .ln-ar {
+  display: block; margin-top: 2px; font-size: 30px; line-height: 1.15; font-weight: 700; text-align: left;
+  color: #DCE7FF; opacity: 0.88; overflow: hidden; text-overflow: ellipsis;
+}
 .ln-row.shown { background: linear-gradient(180deg, rgba(60, 123, 255, 0.55), rgba(28, 69, 186, 0.6)); border-color: rgba(196, 214, 255, 0.5); }
 .ln-row .ln-pts { display: grid; place-items: center; font-size: 56px; font-weight: 800; background: rgba(4, 10, 28, 0.5); color: transparent; transition: background 0.4s, color 0.4s; font-variant-numeric: tabular-nums; }
 .ln-row.pts-on .ln-pts { background: var(--gold-flat); color: var(--navy-900); }

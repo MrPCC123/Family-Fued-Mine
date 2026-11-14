@@ -9,8 +9,12 @@ const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
 const arFile = path.join(__dirname, '..', 'app', 'js', 'questions-ar.js');
 vm.runInNewContext(fs.readFileSync(arFile, 'utf8'), sandbox, { filename: arFile });
+const ansArFile = path.join(__dirname, '..', 'app', 'js', 'answers-ar.js');
+vm.runInNewContext(fs.readFileSync(ansArFile, 'utf8'), sandbox, { filename: ansArFile });
 const bank = sandbox.window.SS_QUESTIONS;
 const AR = sandbox.window.SS_QUESTIONS_AR || {};
+const ANS_AR = sandbox.window.SS_ANSWERS_AR || {};
+const ansAr = sandbox.window.SSAnswerAr;
 
 const CATS = ['arab', 'world', 'food', 'home', 'kids', 'modern', 'travel'];
 const errors = [], warnings = [];
@@ -57,6 +61,17 @@ bank.lightning.forEach(q => check(q, 'lightning'));
 const allIds = new Set(bank.main.concat(bank.lightning).map(q => q.id));
 bank.main.concat(bank.lightning).forEach(q => { if (!q.qa) warnings.push(`${q.id} has no Arabic subtitle`); });
 Object.keys(AR).forEach(id => { if (!allIds.has(id)) errors.push(`Arabic subtitle for unknown id "${id}"`); });
+// answer translations: every answer that contains letters should have an Arabic subtitle
+let ansTotal = 0, ansCovered = 0;
+const usedTexts = new Set();
+bank.main.concat(bank.lightning).forEach(q => q.a.forEach(([t]) => {
+  usedTexts.add(t);
+  if (!/[a-z]/i.test(t)) return;             // plain numbers need no translation
+  ansTotal++;
+  if (ansAr(t, q.id)) ansCovered++; else warnings.push(`${q.id}: answer "${t}" has no Arabic translation`);
+}));
+const unusedAr = Object.keys(ANS_AR).filter(t => !usedTexts.has(t));
+if (unusedAr.length) warnings.push(`${unusedAr.length} Arabic answer translation(s) no longer used: ` + unusedAr.slice(0, 8).map(t => `"${t}"`).join(', '));
 
 const byCat = {};
 bank.main.forEach(q => { byCat[q.cat] = (byCat[q.cat] || 0) + 1; });
@@ -66,6 +81,7 @@ bank.main.forEach(q => { sizes[q.a.length] = (sizes[q.a.length] || 0) + 1; });
 console.log(`Questions: ${bank.main.length} main, ${bank.lightning.length} lightning`);
 console.log('By topic: ' + Object.entries(byCat).map(([k, v]) => `${k} ${v}`).join(' · '));
 console.log('Answers per question: ' + Object.entries(sizes).map(([k, v]) => `${k}→${v}`).join(' · '));
+console.log(`Arabic answer subtitles: ${ansCovered}/${ansTotal} answers`);
 if (warnings.length) console.log(`\n${warnings.length} warning(s):\n  ` + warnings.join('\n  '));
 if (errors.length) { console.log(`\n${errors.length} ERROR(S):\n  ` + errors.join('\n  ')); process.exit(1); }
 console.log('\nAll questions valid ✓');
