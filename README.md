@@ -7,10 +7,14 @@ Palestine and Jordan, and works anywhere.
 - **TV board** that scales to any screen (laptop, 1080p or 4K) and never
   reflows: only the answer tile flips when it's revealed
 - **Phone host:** scan a QR code and run the whole game from your phone. You see
-  every answer and the points, and you tap right or wrong
+  every answer and the points, and you tap right or wrong. On a tablet (or a
+  phone held sideways) the question and answers sit side by side
 - **426 questions:** 304 main and 122 Lightning Round questions. They're
   international, family friendly, and include easy ones about the UAE, Palestine
-  and Jordan. Each has an optional **Arabic subtitle**
+  and Jordan
+- **Bilingual board (optional):** switch on *Arabic subtitles · عربي* and every
+  question **and every answer** shows its Arabic under the English, on the TV
+  and on the host's phone
 - **Our Family questions:** add your own questions from the phone. They're saved
   in the game folder (`.runtime/custom-questions.json`), so they survive browser
   resets and come along if you copy the folder to another laptop
@@ -90,7 +94,8 @@ and Kids (easy topics, simple scoring, longer Lightning timers).
   Food & Drink, Family & Home, Kids & School, Phones & Modern Life,
   Travel & Places and **Our Family** (your own)
 - Lightning Round on/off, goal (150/200/250) and timers
-- Arabic subtitles, laptop buzzers (Left Shift / Right Shift), phone buzzers,
+- Arabic subtitles for questions and answers (also on the setup screen),
+  laptop buzzers (Left Shift / Right Shift), phone buzzers,
   calmer animations, and the small host QR in the corner of the board
 - **Show the rules on the TV** for first-time players (host menu, or press **I**)
 
@@ -141,7 +146,8 @@ app/
   buzz.html         player buzzer
   js/engine.js      game rules, undo history, save/resume (runs on the board = source of truth)
   js/net.js         messaging: SSE + POST, polling fallback, same-browser BroadcastChannel
-  js/questions.js   question bank           js/questions-ar.js  Arabic subtitles
+  js/questions.js   question bank           js/questions-ar.js  Arabic question subtitles
+  js/answers-ar.js  Arabic for every answer (by English text, plus per-question overrides)
   js/qr.js          offline QR generator    js/sound.js         synthesized sound effects & lobby music
   css/              common.css (tokens), display.css, host.css, fonts.css
   fonts/            bundled Outfit + Tajawal (SIL Open Font License)
@@ -158,14 +164,22 @@ tools/              tests & validators (dev only)
 - **Board layout:** a fixed 1920×1080 stage scaled with `transform`. Answer and
   question text auto-shrink to fit their boxes.
 - **Questions:** edit `app/js/questions.js` (and add an Arabic line in
-  `questions-ar.js`). The `g` field groups near-duplicates so they never appear
-  in the same game.
+  `questions-ar.js`, plus Arabic for any new answer text in `answers-ar.js`;
+  the validator lists anything missing). The `g` field groups near-duplicates so
+  they never appear in the same game.
 - **Tests:**
   ```
-  cd tools && npm install   # once: installs jsQR for the QR test
-  npm test                  # QR round-trip, question validator, engine + server tests
+  cd tools && npm install   # once: installs jsQR + puppeteer-core (uses your installed Chrome/Edge)
+  npm test                  # QR round-trip, question validator, engine, server and end-to-end tests
+  npm run test:quick        # everything except the browser test
+  npm run test:e2e:all      # end-to-end game against the Node, Python and PowerShell servers
   node review-questions.js  # flags near-duplicate questions / give-away answers to review
   ```
+  The end-to-end test starts a real server on a spare port with a temporary data
+  folder, opens the board and a phone-sized host page in headless Chrome, and
+  plays a whole game (face-off, strikes, steal, undo, Arabic, countdown, picker,
+  Lightning Round, winner screen, phone buzzer). Screenshots land in
+  `tools/e2e-shots/`.
 
 History: see [CHANGELOG.md](CHANGELOG.md). Every change is a local git commit
 (`git log`), and releases are tagged (`git tag`).

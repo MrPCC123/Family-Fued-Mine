@@ -3,6 +3,46 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.0.0] — 2026-11-14
+
+Round 3: bilingual board, tablet host, and a full end-to-end test.
+
+### New features
+- **Bilingual board:** with *Arabic subtitles · عربي* on, every answer (all
+  2,707 answer slots across the 426 questions) shows its Arabic under the
+  English. That works on the TV tiles, the Lightning Round rows, and the host's
+  answer list and Lightning chips. Where a word means different things in
+  different questions, the right one is used (Salt the city in Jordan vs table
+  salt, Orange the colour vs the fruit, Lamb the baby animal, Turkey the meat).
+  Answers that are only numbers need none, and family questions simply show no
+  subtitle.
+- The Arabic switch is now also on the phone's setup screen (Language).
+- **Tablet / sideways-phone host layout:** question and controls on the left,
+  answers on the right (Lightning: timer | the five questions). Portrait phones
+  are unchanged; sideways phones get slimmer bars to save height.
+- Arabic team names and all-Arabic family questions render in the bundled
+  Tajawal font and read right-to-left.
+
+### Fixed
+- A board tile left empty by a short question kept its old text cached, so a
+  later question that reused it skipped the refit (and its subtitle).
+- Double-tap guard tuned to 350 ms, so two quick deliberate taps (✕ then ✕)
+  are no longer merged.
+- The score count-up no longer sticks when the board window is in the
+  background.
+- The Python server honours `SS_DATA_DIR` like the Node server.
+
+### Testing
+- **End-to-end test** (`tools/test-e2e.js`): starts a real server with a
+  temporary data folder and drives a whole game in headless Chrome, using only
+  the phone's buttons. It covers setup, preset, face-off, double-tap guard,
+  strikes/steal, undo, Arabic on TV and phone, countdown, picker, Lightning
+  Round with duplicate buzz, winner screen + history, phone buzzer, and no page
+  errors. It passes all 17 steps on the **Node, Python and PowerShell**
+  servers (`npm run test:e2e:all`).
+- The question validator reports Arabic answer coverage (2707/2707) and unused
+  translations.
+
 ## [2.1.0] — 2026-11-14
 
 ### Added
