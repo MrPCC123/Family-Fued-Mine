@@ -296,3 +296,35 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
   body.host { font-size: 17px; }
   .wrap { max-width: 640px; }
 }
+
+/* ---------- wide screens: tablets, laptops, phones held sideways ----------
+   Views wrap their content in .split > .col ×2. On a phone the columns just stack;
+   when there's room they sit side by side (question + controls | answers). */
+.split > .col { min-width: 0; }
+.narrow { max-width: 620px; margin: 0 auto; }
+@media (min-width: 900px), (orientation: landscape) and (min-width: 640px) {
+  .wrap { max-width: 1140px; }
+  .sheet .wrap { max-width: 680px; }
+  .h-foot .wrap { max-width: 760px; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 18px; align-items: start; }
+  .split > .col:empty { display: none; }
+  .split .answers { margin-top: 12px; }
+  .ln-split { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); }
+}
+/* keep the question and the controls in view while the answer column scrolls (only when they fit) */
+@media (min-width: 900px) and (min-height: 700px) {
+  .split > .col:first-child { position: sticky; top: calc(54px + env(safe-area-inset-top)); }
+}
+/* phones held sideways: very little height, so tighten the chrome */
+@media (orientation: landscape) and (max-height: 500px) {
+  .h-top .wrap { height: 44px; }
+  .scores { padding: 6px 0 2px; }
+  .sc, .bankbox { padding: 5px 10px; }
+  .sc .v, .bankbox .v { font-size: 20px; }
+  .h-foot { padding-top: 6px; }
+  .h-foot .b.big { min-height: 52px; font-size: 17px; }
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .card { padding: 12px 14px; }
+  .qbox { font-size: 18px; }
+  .ans { min-height: 48px; padding: 5px 8px 5px 6px; }
+}

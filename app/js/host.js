@@ -196,7 +196,7 @@
         const n = b.total != null ? b.fresh + ' new of ' + b.total : c.sub;
         return '<button class="chip' + (st.cats.indexOf(c.id) >= 0 ? ' on' : '') + '" data-cat="' + c.id + '"><b>' + esc(c.name) + '</b><span>' + esc(n) + '</span></button>';
       };
-      return '' +
+      return '<div class="split"><div class="col">' +
         '<div class="card">' +
         '<div class="eyebrow">Game setup</div><h2>You\'re the host! 🎤</h2>' +
         '<p>Set things up, then press Start. The TV shows the board — you see all the answers here.</p>' +
@@ -221,25 +221,26 @@
         '</div>' +
         '<div class="field"><div class="lbl">Sound on the TV</div>' + tgl('sound', 'Sound effects', 'Dings, buzzers and stings', st.sound) +
         '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div></div>' +
-        '</div>' +
-        howtoCard();
+        '</div></div>' +
+        '<div class="col">' + howtoCard() + '</div></div>';
     },
 
     intro() {
       const r = S.round;
-      return '' +
+      return '<div class="split"><div class="col">' +
         '<div class="phase blue"><div class="eyebrow">' + esc(roundLabel()) + '</div>' +
         '<div class="t">Get one player from each team ready</div>' +
         '<div class="d">When they\'re at the "buzzers", show the question on the TV and read it out.</div></div>' +
         questionCard(r, true) +
         '<div class="grid2 mt">' + btn('↻ Swap question', 'data-c="swap"') + btn('📋 Choose one', 'data-ui="picker"') + '</div>' +
         '<div class="mt">' + btn(ui.preview ? 'Hide answers' : 'Peek at answers', 'data-ui="preview"', 'sm') + '</div>' +
-        (ui.preview ? answerList(r, true) : '');
+        '</div><div class="col">' + (ui.preview ? answerList(r, true) : '') + '</div></div>';
     },
 
     board() {
       const r = S.round;
-      return questionCard(r) + phaseCard(r) + answerList(r);
+      // phone: one column; tablet / landscape: question + controls left, answers right
+      return '<div class="split"><div class="col">' + questionCard(r) + phaseCard(r) + '</div><div class="col">' + answerList(r) + '</div></div>';
     },
 
     lightning() { return lightningView(); },
@@ -251,13 +252,13 @@
         const tot = SSEngine.lnTotal(S.ln);
         ln = '<p class="mt">' + (S.ln.won ? '⚡ Won the Lightning Round with <b>' + tot + '</b> points!' : '⚡ Lightning Round: ' + tot + ' points — so close!') + '</p>';
       }
-      return '<div class="card final-card"><div class="trophy">🏆</div><div class="eyebrow mt">Winners</div><div class="w">' + T(w) + '</div>' +
+      return '<div class="narrow"><div class="card final-card"><div class="trophy">🏆</div><div class="eyebrow mt">Winners</div><div class="w">' + T(w) + '</div>' +
         '<p class="mt">' + T(0) + ' <b>' + S.teams[0].score + '</b> &nbsp;·&nbsp; ' + T(1) + ' <b>' + S.teams[1].score + '</b></p>' + ln +
         ((S.log || []).length ? '<div class="rlog">' + S.log.map(x => '<span>' + (x.tiebreak ? 'Tiebreak' : 'R' + x.no) + ' · <b>' + T(x.winner) + '</b> +' + x.pts + (x.why === 'steal' ? ' 💥' : '') + '</span>').join('') + '</div>' : '') +
         ((META.record || []).length ? '<p class="mt">🏆 Wins on this laptop: ' + META.record.map(t => esc(t.name) + ' <b>' + t.n + '</b>').join(' · ') + '</p>' : '') +
         '</div>' +
         '<div class="mt2">' + btn('↻ Play again — same teams', 'data-c="start"', 'gold big') + '</div>' +
-        '<div class="mt">' + btn('⌂ Back to setup', 'data-c="lobby"') + '</div>';
+        '<div class="mt">' + btn('⌂ Back to setup', 'data-c="lobby"') + '</div></div>';
     }
   };
 
@@ -411,6 +412,7 @@
       if (p === 1) html += '<div class="row">' + btn('🔔 Duplicate buzzer', 'data-c="lnDup"', 'sm') + btn(ln.hide ? 'Show P1 on TV' : 'Hide P1 on TV', 'data-c="lnHide"', 'sm') + '</div>';
     }
     html += '</div>';
+    html = '<div class="split ln-split"><div class="col">' + html + '</div><div class="col">';   // timer + controls | the five questions
 
     ln.qs.forEach((q, qi) => {
       const e = row[qi];
@@ -442,7 +444,7 @@
       }
       html += '</div>';
     });
-    return html;
+    return html + '</div></div>';
   }
 
   /* ------------------------------------------------------------------ */
