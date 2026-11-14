@@ -471,6 +471,13 @@ body.locked:not([data-screen=lobby]) #toast { top: 96px; }
 .help-grid div span { color: var(--muted); margin-left: auto; text-align: right; }
 .help h3 { font-size: 26px; letter-spacing: 0.16em; color: var(--gold-300); margin: 28px 0 10px; text-transform: uppercase; }
 
+.buzz-modal { width: 900px; text-align: center; }
+.buzz-modal .lead { margin-bottom: 10px; }
+.buzz-qr { width: 470px; height: 470px; margin: 18px auto 16px; background: #fff; border-radius: 28px; padding: 16px; box-shadow: 0 0 0 8px rgba(245, 191, 54, 0.18); }
+.buzz-qr svg { width: 100%; height: 100%; display: block; }
+.buzz-count { margin-top: 18px; display: inline-flex; align-items: center; gap: 14px; font-size: 28px; font-weight: 700; padding: 12px 28px; border-radius: 999px; background: rgba(4, 10, 28, 0.45); border: 1px solid var(--line); }
+.buzz-close-hint { margin-top: 18px; font-size: 22px; color: var(--muted-2); }
+
 /* first-click hint (browsers only allow sound after a click) */
 #unlock {
   position: fixed; left: 50%; bottom: 3.2vh; z-index: 60; transform: translateX(-50%);

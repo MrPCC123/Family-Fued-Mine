@@ -235,7 +235,7 @@
       case 'faceoff':
         if (fo.step === 'buzz') {
           return '<div class="phase"><div class="t">⚡ Face-off — who buzzed first?</div>' +
-            '<div class="d">Tap the team whose player answered first' + (S.settings.keyBuzzers ? ' (or they can hit Left/Right Shift on the laptop)' : '') + '.</div>' +
+            '<div class="d">Tap the team whose player answered first' + (S.settings.phoneBuzzers ? ' — or let them buzz in on their phones' : (S.settings.keyBuzzers ? ' (or they can hit Left/Right Shift on the laptop)' : '')) + '.</div>' +
             '<div class="row">' + btn(T(0), 'data-c="buzz" data-team="0"', 'blue big') + btn(T(1), 'data-c="buzz" data-team="1"', 'blue big') + '</div></div>';
         }
         if (fo.step === 'answer') {
@@ -438,6 +438,8 @@
       '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol2" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div>' +
       tgl('showQR', 'Show host QR on the board', 'Small code in the corner during play', st.showQR) +
       tgl('keyBuzzers', 'Laptop buzzers', 'Left Shift = ' + T(0) + ', Right Shift = ' + T(1), st.keyBuzzers) +
+      tgl('phoneBuzzers', 'Phone buzzers for players', (META.buzzers ? META.buzzers + ' connected' : 'Players scan a QR to get a buzzer'), st.phoneBuzzers) +
+      (st.phoneBuzzers ? '<div class="mt">' + btn(META.buzzQR ? 'Hide buzzer QR on TV' : '📲 Show buzzer QR on TV', 'data-c="buzzQR"', 'sm') + '</div>' : '') +
       (HAS_ARABIC ? tgl('arabic', 'Arabic subtitles', 'Show questions in Arabic too', st.arabic) : '') +
       tgl('reduceMotion', 'Calmer animations', 'Less movement, no confetti', st.reduceMotion) +
       '</div>';

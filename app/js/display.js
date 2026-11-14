@@ -85,7 +85,7 @@
 
   const link = new SSLink('display', {
     onMessage: onMessage,
-    onStatus: st => { netStatus = st; renderPresence(); },
+    onStatus: st => { netStatus = st; renderPresence(); renderBuzzCount(); },
     onConnect: () => broadcast()
   });
 
@@ -102,7 +102,7 @@
       case 'ping': renderPresence(); break;
       case 'cmd': if (m.from === 'host') runCommand(m.cmd || {}); break;
       case 'buzz':
-        if (engine.state.settings.phoneBuzzers) engine.dispatch({ c: 'buzz', team: m.team, player: true });
+        if (engine.state.settings.phoneBuzzers && (m.team === 0 || m.team === 1)) engine.dispatch({ c: 'buzz', team: m.team, player: true });
         break;
       default: break;
     }
@@ -112,6 +112,7 @@
     switch (cmd.c) {
       case 'resetQuestions': engine.resetUsed(); toast('Question history cleared — all questions are fresh again'); broadcast(); return;
       case 'customSave': engine.setCustom(cmd.list || []); return;
+      case 'buzzQR': toggleBuzzQR(cmd.show); return;
       case 'hardReset': engine.hardReset(); return;
       case 'testSound': SSSound.unlock(); SSSound.play(cmd.name || 'reveal'); return;
       case 'fullscreen': toggleFullscreen(); return;
@@ -133,7 +134,7 @@
       bQueued = false;
       link.send('state', {
         state: engine.state,
-        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom }
+        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0 }
       });
     });
   }
@@ -283,6 +284,7 @@
     if (s.screen === 'final') renderFinal(s);
     updateMiniQR();
     if ($('#settingsWrap').classList.contains('open')) renderSettings();
+    if (prev && prev.settings && !prev.settings.phoneBuzzers && s.settings.phoneBuzzers) later(30, () => toggleBuzzQR(true));
   }
 
   function renderLobby(s) {
@@ -614,7 +616,7 @@
             if (f.why === 'steal' || f.pts >= 150) burstConfetti(1800);
           });
           break;
-        case 'intro': SSSound.play('intro'); break;
+        case 'intro': SSSound.play('intro'); if ($('#buzzWrap').classList.contains('open')) closeModals(); break;
         case 'question': SSSound.play('question'); break;
         case 'swap': SSSound.play('whoosh'); toast('New question'); break;
         case 'custom': toast('✎ Family questions saved (' + f.n + ')'); break;
@@ -685,6 +687,26 @@
     closeModals();
     if (which === 'settings') { renderSettings(); $('#settingsWrap').classList.add('open'); }
     if (which === 'help') $('#helpWrap').classList.add('open');
+    if (which === 'buzz') { renderBuzzQR(); $('#buzzWrap').classList.add('open'); }
+  }
+  function buzzUrl() { const u = hostUrl(); return u ? u.replace('/host?', '/buzz?') : ''; }
+  function renderBuzzQR() {
+    const u = buzzUrl();
+    $('#buzzQr').innerHTML = u ? SSQR.svg(u, { ecl: 'M', border: 2, dark: '#071230' }) : '<div class="qr-empty" style="color:#13306F;padding:40px;font-size:26px">Phone buzzers need the game launcher (START GAME) and Wi-Fi.</div>';
+    $('#buzzUrl').textContent = u.replace(/^https?:\/\//, '');
+    renderBuzzCount();
+  }
+  function renderBuzzCount() {
+    const n = netStatus.buzzer || 0;
+    const el = $('#buzzCount');
+    if (el) el.innerHTML = n ? '<span class="dot ok"></span><span>' + n + ' buzzer' + (n === 1 ? '' : 's') + ' connected</span>' : '<span class="dot"></span><span>No buzzers yet</span>';
+  }
+  function toggleBuzzQR(show) {
+    const open = $('#buzzWrap').classList.contains('open');
+    const want = typeof show === 'boolean' ? show : !open;
+    if (want && !engine.state.settings.phoneBuzzers) setSetting({ phoneBuzzers: true });
+    if (want) openModal('buzz'); else $('#buzzWrap').classList.remove('open');
+    broadcast();
   }
   function closeModals() { $$('.modal-wrap').forEach(m => m.classList.remove('open')); }
   function modalOpen() { return $$('.modal-wrap').some(m => m.classList.contains('open')); }
@@ -712,6 +734,7 @@
       '<div class="set-row"><div class="lbl">Lightning goal & timers</div>' + seg('target', [[150, '150'], [200, '200 pts'], [250, '250']]) + seg('times', [['15,20', '15s / 20s'], ['20,25', '20s / 25s'], ['25,30', '25s / 30s'], ['30,35', '30s / 35s']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Board</div>' + tg('showQR', 'Small host QR during play', 'So a new host can join anytime') + '</div>' +
       '<div class="set-row"><div class="lbl">Buzzers</div>' + tg('keyBuzzers', 'Laptop keys as buzzers', 'Left Shift = Team 1 · Right Shift = Team 2') + '</div>' +
+      '<div class="set-row"><div class="lbl">Phone buzzers</div>' + tg('phoneBuzzers', 'Players buzz in from their phones', 'Shows a QR code for players to scan') + '</div>' +
       (hasArabic ? '<div class="set-row"><div class="lbl">Language</div>' + tg('arabic', 'Arabic subtitles', 'Show each question in Arabic too') + '</div>' : '') +
       '<div class="set-row"><div class="lbl">Motion</div>' + tg('reduceMotion', 'Calmer animations', 'Less movement and no confetti') + '</div>' +
       '</div>' +
@@ -730,7 +753,11 @@
     const t = e.target.closest('[data-toggle],[data-seg],[data-cat],[data-act],[data-close]');
     if (!t) return;
     const st = engine.state.settings;
-    if (t.dataset.toggle) { const k = t.dataset.toggle; setSetting({ [k]: !st[k] }); if (k === 'sound' && !st.sound) { SSSound.setEnabled(true); SSSound.play('chime'); } }
+    if (t.dataset.toggle) {
+      const k = t.dataset.toggle; setSetting({ [k]: !st[k] });
+      if (k === 'sound' && !st.sound) { SSSound.setEnabled(true); SSSound.play('chime'); }
+      if (k === 'phoneBuzzers' && !st.phoneBuzzers) toggleBuzzQR(true);
+    }
     else if (t.dataset.seg) {
       const k = t.dataset.seg, v = t.dataset.val;
       if (k === 'times') setSetting({ times: v.split(',').map(Number) });
@@ -768,6 +795,7 @@
     }
   });
   $('#helpWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'helpWrap') closeModals(); });
+  $('#buzzWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'buzzWrap') closeModals(); });
   $('#settingsWrap').addEventListener('click', e => { if (e.target.id === 'settingsWrap') closeModals(); });
   $('#gear').addEventListener('click', () => openModal('settings'));
 
@@ -784,7 +812,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     unlock();
     if (modalOpen()) {
-      if (e.key === 'Escape' || e.key === 's' || e.key === 'S' || e.key === '?') { closeModals(); e.preventDefault(); }
+      if (e.key === 'Escape' || e.key === 's' || e.key === 'S' || e.key === '?' || e.key === 'b' || e.key === 'B') { closeModals(); e.preventDefault(); }
       return;
     }
     const s = engine.state;
@@ -839,6 +867,7 @@
         }
         break;
       case '?': case '/': openModal('help'); break;
+      case 'b': case 'B': toggleBuzzQR(); break;
       default: return;
     }
   });

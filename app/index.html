@@ -149,6 +149,17 @@
   <div id="toast" role="status"></div>
 
   <div class="modal-wrap" id="settingsWrap"><div class="modal" id="settingsModal"></div></div>
+  <div class="modal-wrap" id="buzzWrap">
+    <div class="modal buzz-modal">
+      <button class="close-x" data-close="buzz" aria-label="Close">✕</button>
+      <h2>Player buzzers</h2>
+      <p class="lead">Players: scan with your phone, pick your team, then buzz in at every face-off!</p>
+      <div class="buzz-qr" id="buzzQr"></div>
+      <div class="qr-url" id="buzzUrl"></div>
+      <div class="buzz-count" id="buzzCount"><span class="dot"></span><span>No buzzers yet</span></div>
+      <div class="buzz-close-hint">Press <kbd>B</kbd> or tap ✕ to close</div>
+    </div>
+  </div>
   <div class="modal-wrap" id="helpWrap">
     <div class="modal help">
       <button class="close-x" data-close="help" aria-label="Close">✕</button>
@@ -166,6 +177,7 @@
         <div><kbd>R</kbd><span>Reveal remaining answers</span></div>
         <div><kbd>Z</kbd><span>Undo last action</span></div>
         <div><kbd>W</kbd><span>Swap the question (before reveals)</span></div>
+        <div><kbd>B</kbd><span>Show the player-buzzer QR code</span></div>
       </div>
       <h3>Lightning Round</h3>
       <div class="help-grid">
