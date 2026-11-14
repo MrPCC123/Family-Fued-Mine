@@ -42,7 +42,29 @@
         try { const saved = parseInt(localStorage.getItem('ss.v1.addrIdx'), 10); if (saved >= 0 && saved < info.urls.length) info.idx = saved; } catch (e) { /* ignore */ }
       })
       .catch(() => { /* opened from a static server without the API */ })
-      .then(() => { info.loaded = true; renderQR(); broadcast(); });
+      .then(() => { info.loaded = true; renderQR(); broadcast(); loadCustomFile(); });
+  }
+
+  /* Family questions are also kept in a file next to the game (via the local
+     server), so they survive cleared browser data, port changes and copying
+     the game folder to another laptop. */
+  function saveCustomFile() {
+    if (!info.http || !info.server) return;
+    fetch('/api/custom?role=display&k=' + encodeURIComponent(info.key), {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(engine.custom)
+    }).catch(() => {});
+  }
+  function loadCustomFile() {
+    if (!info.http || !info.server) return;
+    fetch('/api/custom', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(list => {
+        if (!Array.isArray(list)) return;
+        const mine = JSON.stringify(engine.custom);
+        if (list.length && JSON.stringify(SSEngine.sanitizeCustom(list)) !== mine) engine.setCustom(list, { quiet: true });
+        else if (!list.length && engine.custom.length) saveCustomFile();   // first run: move browser copy into the file
+      })
+      .catch(() => {});
   }
 
   function renderQR() {
@@ -115,7 +137,7 @@
   function runCommand(cmd) {
     switch (cmd.c) {
       case 'resetQuestions': engine.resetUsed(); toast('Question history cleared — all questions are fresh again'); broadcast(); return;
-      case 'customSave': engine.setCustom(cmd.list || []); return;
+      case 'customSave': engine.setCustom(cmd.list || []); saveCustomFile(); return;
       case 'buzzQR': toggleBuzzQR(cmd.show); return;
       case 'rules': toggleRules(cmd.show); return;
       case 'hardReset': engine.hardReset(); return;

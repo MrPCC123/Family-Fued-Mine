@@ -11,7 +11,9 @@ Palestine and Jordan, and works anywhere.
 - **270 questions:** 204 main and 66 Lightning Round questions. They're
   international, family friendly, and include easy ones about the UAE, Palestine
   and Jordan. Each has an optional **Arabic subtitle**
-- **Our Family questions:** add your own questions from the phone
+- **Our Family questions:** add your own questions from the phone. They're saved
+  in the game folder (`.runtime/custom-questions.json`), so they survive browser
+  resets and come along if you copy the folder to another laptop
 - **Phone buzzers** (optional): players buzz in at the face-off from their phones
 - **Lightning Round** bonus finale with a timer
 - **Undo everything**, resume after a refresh, and turn the sound on or off

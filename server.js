@@ -213,6 +213,27 @@ async function apiSend(req, res, url) {
   json(res, { ok: true, seq });
 }
 
+/* ---------- family questions saved to a file (survive browser resets / other laptops) ---------- */
+const CUSTOM_FILE = path.join(DATA_DIR, 'custom-questions.json');
+function apiCustomGet(req, res) {
+  fs.readFile(CUSTOM_FILE, 'utf8', (err, txt) => {
+    if (err) return json(res, []);
+    try { const list = JSON.parse(txt); json(res, Array.isArray(list) ? list : []); } catch (e) { json(res, []); }
+  });
+}
+async function apiCustomPut(req, res, url) {
+  if (!authorised('display', url.searchParams.get('k') || '', req)) return json(res, { error: 'not allowed' }, 403);
+  let list;
+  try { list = JSON.parse(await readBody(req, 512 * 1024)); } catch (e) { return json(res, { error: 'bad body' }, 400); }
+  if (!Array.isArray(list)) return json(res, { error: 'expected a list' }, 400);
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(CUSTOM_FILE + '.tmp', JSON.stringify(list, null, 2));
+    fs.renameSync(CUSTOM_FILE + '.tmp', CUSTOM_FILE);
+  } catch (e) { return json(res, { error: 'could not save' }, 500); }
+  json(res, { ok: true, count: list.length });
+}
+
 /* ---------- server ---------- */
 function createServer(port) {
   const server = http.createServer((req, res) => {
@@ -224,6 +245,8 @@ function createServer(port) {
     if (p === '/api/stream') return apiStream(req, res, url);
     if (p === '/api/poll') return apiPoll(req, res, url);
     if (p === '/api/send' && req.method === 'POST') return apiSend(req, res, url).catch(() => json(res, { error: 'failed' }, 500));
+    if (p === '/api/custom' && req.method === 'GET') return apiCustomGet(req, res);
+    if (p === '/api/custom' && req.method === 'POST') return apiCustomPut(req, res, url).catch(() => json(res, { error: 'failed' }, 500));
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     return serveStatic(req, res, p);
   });

@@ -155,7 +155,7 @@
     }
 
     /** Replace the family's own questions (from the host's editor). */
-    setCustom(list) {
+    setCustom(list, opts) {
       const before = this.custom.length;
       this.custom = sanitizeCustom(list);
       save(LS.custom, this.custom);
@@ -164,7 +164,7 @@
       if (this.custom.length > before && st.cats.indexOf('custom') < 0) st.cats = st.cats.concat('custom');
       this.s.rev = (this.s.rev || 0) + 1;
       this.persist();
-      this.onChange(this.s, [{ k: 'custom', n: this.custom.length }], this.s);
+      this.onChange(this.s, opts && opts.quiet ? [] : [{ k: 'custom', n: this.custom.length }], this.s);
     }
 
     get state() { return this.s; }

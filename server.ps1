@@ -183,6 +183,23 @@ function Handle-Client($Client) {
         Send-Json $stream 200 ('{"ok":true,"seq":' + $script:Seq + '}')
         return
     }
+    if ($path -eq '/api/custom') {
+        # family questions saved to a file so they survive browser resets
+        $customFile = Join-Path $DataDir 'custom-questions.json'
+        if ($req.Method -eq 'POST') {
+            if (-not (Test-Authorised 'display' $q['k'] $remote)) { Send-Json $stream 403 '{"error":"not allowed"}'; return }
+            $raw = $req.Body.Trim()
+            if (-not $raw.StartsWith('[')) { Send-Json $stream 400 '{"error":"expected a list"}'; return }
+            [System.IO.File]::WriteAllText($customFile, $raw, $Utf8)
+            Send-Json $stream 200 '{"ok":true}'
+        } else {
+            $txt = '[]'
+            if (Test-Path $customFile) { $txt = [System.IO.File]::ReadAllText($customFile, $Utf8).Trim() }
+            if (-not $txt.StartsWith('[')) { $txt = '[]' }
+            Send-Json $stream 200 $txt
+        }
+        return
+    }
 
     # ---- static files
     $rel = $Routes[$path]

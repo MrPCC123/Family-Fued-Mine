@@ -25,6 +25,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app")
 DATA_DIR = os.path.join(ROOT, ".runtime")
+CUSTOM_FILE = os.path.join(DATA_DIR, "custom-questions.json")
 ROLES = {"display", "host", "buzzer"}
 ROUTES = {"/": "/index.html", "/host": "/host.html", "/buzz": "/buzz.html", "/editor": "/editor.html"}
 MIME = {
@@ -168,11 +169,43 @@ class Handler(BaseHTTPRequestHandler):
             return self.api_stream(qs)
         if p == "/api/poll":
             return self.api_poll(qs)
+        if p == "/api/custom":
+            return self.api_custom_get()
         return self.static(p)
+
+    # ---- family questions saved to a file
+    def api_custom_get(self):
+        try:
+            with open(CUSTOM_FILE, encoding="utf-8") as fh:
+                data = json.load(fh)
+            return self.send_json(data if isinstance(data, list) else [])
+        except (OSError, ValueError):
+            return self.send_json([])
+
+    def api_custom_put(self, qs):
+        if not self.authorised("display", qs.get("k", "")):
+            return self.send_json({"error": "not allowed"}, 403)
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            data = json.loads(self.rfile.read(min(length, 512 * 1024)).decode("utf-8"))
+        except (ValueError, OSError):
+            return self.send_json({"error": "bad body"}, 400)
+        if not isinstance(data, list):
+            return self.send_json({"error": "expected a list"}, 400)
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            with open(CUSTOM_FILE + ".tmp", "w", encoding="utf-8") as fh:
+                json.dump(data, fh, ensure_ascii=False, indent=2)
+            os.replace(CUSTOM_FILE + ".tmp", CUSTOM_FILE)
+        except OSError:
+            return self.send_json({"error": "could not save"}, 500)
+        return self.send_json({"ok": True, "count": len(data)})
 
     def do_POST(self):
         url = urlparse(self.path)
         qs = {k: v[0] for k, v in parse_qs(url.query).items()}
+        if url.path == "/api/custom":
+            return self.api_custom_put(qs)
         if url.path != "/api/send":
             return self.send_text(404, "Not found")
         role, key = qs.get("role"), qs.get("k", "")
