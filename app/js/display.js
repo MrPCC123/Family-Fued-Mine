@@ -93,6 +93,7 @@
       $('#miniQr .q').innerHTML = SSQR.svg(url, { ecl: 'L', border: 2, dark: '#071230' });
     }
     updateMiniQR();
+    renderPresence();
   }
 
   function updateMiniQR() {
