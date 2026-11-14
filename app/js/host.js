@@ -219,6 +219,7 @@
         '<div class="field"><div class="lbl">Bonus round</div>' + tgl('lightning', '⚡ Lightning Round', 'The winning team plays for a big finish', st.lightning) +
         (st.lightning ? '<div class="mt">' + seg('target', [[150, 'Goal 150'], [200, 'Goal 200'], [250, 'Goal 250']], st.target) + '</div><div class="mt">' + seg('times', [['15,20', '15s / 20s'], ['20,25', '20s / 25s'], ['25,30', '25s / 30s'], ['30,35', '30s / 35s']], st.times.join(',')) + '</div>' : '') +
         '</div>' +
+        (HAS_ARABIC ? '<div class="field"><div class="lbl">Language</div>' + tgl('arabic', 'Arabic subtitles · عربي', 'Every question and answer in Arabic under the English', st.arabic) + '</div>' : '') +
         '<div class="field"><div class="lbl">Sound on the TV</div>' + tgl('sound', 'Sound effects', 'Dings, buzzers and stings', st.sound) +
         '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div></div>' +
         '</div></div>' +
@@ -349,7 +350,7 @@
     return '<div class="answers">' + r.answers.map((a, i) => {
       const cls = 'ans' + (a.shown ? ' shown' : '') + (a.late ? ' late' : '');
       const attrs = preview || a.shown ? '' : 'data-c="reveal" data-i="' + i + '"';
-      return '<button class="' + cls + '" ' + attrs + '><span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx">' + esc(a.text) + arSmall(a.text, r.qid) + '</span><span class="pt">' + a.pts + '</span></button>';
+      return '<button class="' + cls + '" ' + attrs + '><span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx" dir="auto">' + esc(a.text) + arSmall(a.text, r.qid) + '</span><span class="pt">' + a.pts + '</span></button>';
     }).join('') + '</div>';
   }
 
@@ -523,7 +524,7 @@
       tgl('keyBuzzers', 'Laptop buzzers', 'Left Shift = ' + T(0) + ', Right Shift = ' + T(1), st.keyBuzzers) +
       tgl('phoneBuzzers', 'Phone buzzers for players', (META.buzzers ? META.buzzers + ' connected' : 'Players scan a QR to get a buzzer'), st.phoneBuzzers) +
       (st.phoneBuzzers ? '<div class="mt">' + btn(META.buzzQR ? 'Hide buzzer QR on TV' : '📲 Show buzzer QR on TV', 'data-c="buzzQR"', 'sm') + '</div>' : '') +
-      (HAS_ARABIC ? tgl('arabic', 'Arabic subtitles', 'Show questions in Arabic too', st.arabic) : '') +
+      (HAS_ARABIC ? tgl('arabic', 'Arabic subtitles · عربي', 'Questions and answers in Arabic too', st.arabic) : '') +
       tgl('reduceMotion', 'Calmer animations', 'Less movement, no confetti', st.reduceMotion) +
       '</div>';
     if (S.screen !== 'lobby') {

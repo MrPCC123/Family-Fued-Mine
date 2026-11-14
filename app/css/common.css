@@ -31,7 +31,7 @@
   --line-strong: rgba(143, 179, 255, 0.34);
   --gold-grad: linear-gradient(180deg, #FFF1C4 0%, #FFD65C 38%, #F2B42B 70%, #D99412 100%);
   --gold-flat: linear-gradient(180deg, #FFDB6E 0%, #F5BF36 55%, #E3A41D 100%);
-  --font: 'Outfit', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font: 'Outfit', 'Tajawal', 'Segoe UI Variable Display', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-ar: 'Tajawal', 'Segoe UI', Tahoma, 'Geeza Pro', sans-serif;
   color-scheme: dark;
 }

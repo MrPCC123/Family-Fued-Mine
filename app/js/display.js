@@ -243,7 +243,7 @@
     const t = document.createElement('div');
     t.className = 'tile empty';
     t.innerHTML = '<div class="tile-inner"><div class="face front"><span class="num"></span></div>' +
-      '<div class="face back"><div class="ans"><div class="ans-text"></div><div class="ans-ar ar"></div></div><div class="pts"></div></div></div>';
+      '<div class="face back"><div class="ans"><div class="ans-text" dir="auto"></div><div class="ans-ar ar"></div></div><div class="pts"></div></div></div>';
     boardEl.appendChild(t);
     tiles.push(t);
   }
@@ -895,7 +895,7 @@
       '<div class="set-row"><div class="lbl">Board</div>' + tg('showQR', 'Small host QR during play', 'So a new host can join anytime') + '</div>' +
       '<div class="set-row"><div class="lbl">Buzzers</div>' + tg('keyBuzzers', 'Laptop keys as buzzers', 'Left Shift = Team 1 · Right Shift = Team 2') + '</div>' +
       '<div class="set-row"><div class="lbl">Phone buzzers</div>' + tg('phoneBuzzers', 'Players buzz in from their phones', 'Shows a QR code for players to scan') + '</div>' +
-      (hasArabic ? '<div class="set-row"><div class="lbl">Language</div>' + tg('arabic', 'Arabic subtitles', 'Show each question in Arabic too') + '</div>' : '') +
+      (hasArabic ? '<div class="set-row"><div class="lbl">Language</div>' + tg('arabic', 'Arabic subtitles · عربي', 'Questions and answers in Arabic too') + '</div>' : '') +
       '<div class="set-row"><div class="lbl">Motion</div>' + tg('reduceMotion', 'Calmer animations', 'Less movement and no confetti') + '</div>' +
       '</div>' +
       '<div class="actions">' +

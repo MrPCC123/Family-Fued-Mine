@@ -167,8 +167,26 @@ async function step(name, fn) {
       assert.ok(s.teams[1].score > 0 && s.round.why === 'steal', 'team 2 stole (before: ' + before + ')');
     });
 
-    await step('countdown: phone starts a 10s timer, TV shows it', async () => {
+    await step('Arabic subtitles from the phone → Arabic under the answers on the TV and the phone', async () => {
       await tap(host, '[data-c=revealAll]');
+      const toggleArabic = async () => {
+        await tap(host, '[data-ui=menu]');
+        await tap(host, '#sheet [data-tg=arabic]');
+        await tap(host, '#sheet [data-ui=close]');
+      };
+      await toggleArabic();
+      await waitFor(board, () => window.SSDisplay.engine.state.settings.arabic === true, null, 'Arabic setting on');
+      await waitFor(board, () => {
+        const tiles = [...document.querySelectorAll('.tile.shown')].filter(t => /[a-z]/i.test(t.querySelector('.ans-text').textContent));
+        return tiles.length > 0 && tiles.every(t => t.classList.contains('has-ar') && /[؀-ۿ]/.test(t.querySelector('.ans-ar').textContent));
+      }, null, 'Arabic under every lettered answer on the TV');
+      await waitFor(host, () => document.querySelectorAll('.ans .tx small.ar').length >= 3, null, 'Arabic on the phone');
+      await board.screenshot({ path: path.join(SHOTS, '01b-arabic.png') });
+      await toggleArabic();                                  // back off for the rest of the run
+      await waitFor(board, () => !document.querySelector('.tile.has-ar'), null, 'Arabic off again');
+    });
+
+    await step('countdown: phone starts a 10s timer, TV shows it', async () => {
       await tap(host, '[data-c=next]');
       await tap(host, '[data-c=show]');
       await tap(host, '[data-c=clock][data-sec="10"]');

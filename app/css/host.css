@@ -112,7 +112,7 @@ main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 }
 .ans:active { transform: scale(0.98); }
 .ans .no { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: rgba(4, 10, 28, 0.5); color: var(--gold-400); font-weight: 800; font-size: 17px; border: 1.5px solid rgba(245, 191, 54, 0.5); }
-.ans .tx { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.ans .tx { font-size: 18px; font-weight: 700; line-height: 1.2; text-align: start; }   /* dir=auto: Arabic family answers sit right */
 .ans .tx small { display: block; font-size: 12px; font-weight: 600; color: var(--blue-200); letter-spacing: 0.04em; }
 .ans .tx small.ar, .lchip small.ar { display: block; font-size: 14px; font-weight: 700; letter-spacing: 0; line-height: 1.25; text-align: left; color: var(--blue-200); }
 .ans.shown .tx small.ar { text-decoration: none; }
