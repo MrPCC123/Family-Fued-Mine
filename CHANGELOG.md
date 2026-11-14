@@ -3,6 +3,19 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [1.3.0] — 2026-11-14
+
+### Added
+- Optional **lobby music**: a soft, original synth loop on the welcome and
+  winner screens, with its own on/off toggle (TV settings and host menu).
+- Server integration tests (relay, presence, auth, polling, questions file)
+  in `npm test`.
+
+### Improved
+- "Name a capital city" includes Jerusalem / Al-Quds.
+- Server console messages are plain ASCII, so they read cleanly in any
+  Windows console.
+
 ## [1.2.0] — 2026-11-14
 
 ### Added
