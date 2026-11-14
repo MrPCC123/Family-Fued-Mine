@@ -3,9 +3,12 @@
   "private": true,
   "description": "Developer tooling for Survey Showdown (tests & validators). Not needed to play.",
   "scripts": {
-    "test": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js"
+    "test": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js && node test-e2e.js",
+    "test:quick": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js",
+    "review": "node review-questions.js"
   },
   "devDependencies": {
-    "jsqr": "1.4.0"
+    "jsqr": "1.4.0",
+    "puppeteer-core": "^24.43.1"
   }
 }

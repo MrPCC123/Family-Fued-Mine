@@ -211,7 +211,7 @@
     const from = el._val == null ? to : el._val;
     el._val = to;
     cancelAnimationFrame(el._raf);
-    if (from === to || opts.instant) { el.textContent = to; return; }
+    if (from === to || opts.instant || document.hidden) { el.textContent = to; return; }   // hidden pages get no animation frames
     const dur = opts.dur || Math.min(1400, 350 + Math.abs(to - from) * 6);
     const t0 = performance.now() + (opts.delay || 0);
     const step = now => {

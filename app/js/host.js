@@ -67,7 +67,7 @@
   function send(c, extra) {
     const sig = c + JSON.stringify(extra || {});
     const now = Date.now();
-    if (sig === lastCmd && now - lastCmdAt < 450) return;
+    if (sig === lastCmd && now - lastCmdAt < 350) return;   // a real double tap lands within ~0.3s
     lastCmd = sig; lastCmdAt = now;
     if (navigator.vibrate) { try { navigator.vibrate(c === 'wrong' ? [35, 50, 35] : 12); } catch (e) { /* ignore */ } }
     link.send('cmd', { cmd: Object.assign({ c: c }, extra || {}) });
