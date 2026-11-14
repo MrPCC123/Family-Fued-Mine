@@ -310,7 +310,7 @@ window.SS_QUESTIONS = {
     { id: 'l-pharmacy', q: 'Name something you buy at the pharmacy', a: [['Medicine', 50], ['Painkillers', 14], ['Cough syrup', 10], ['Plasters', 8], ['Vitamins', 7], ['Sunscreen', 5]] },
     { id: 'l-garden', g: 'garden', q: 'Name something you find in a garden', a: [['Flowers', 32], ['Trees', 22], ['Grass', 18], ['Plants', 10], ['Bugs', 6], ['Birds', 5], ['Hose', 3]] },
     { id: 'l-orange', g: 'colour-things', q: 'Name something that\'s orange', a: [['An orange', 40], ['Carrot', 22], ['Pumpkin', 11], ['Sunset', 9], ['Basketball', 8], ['Tiger', 5], ['Fire', 3]] },
-    { id: 'l-capital', g: 'place', q: 'Name a capital city', a: [['Paris', 20], ['London', 18], ['Abu Dhabi', 14], ['Amman', 10], ['Cairo', 9], ['Riyadh', 8], ['Washington', 6], ['Tokyo', 5]] },
+    { id: 'l-capital', g: 'place', q: 'Name a capital city', a: [['Paris', 20], ['London', 18], ['Abu Dhabi', 14], ['Amman', 10], ['Cairo', 9], ['Riyadh', 8], ['Jerusalem / Al-Quds', 7], ['Washington', 6]] },
     { id: 'l-animal-sound', q: 'Name a sound an animal makes', a: [['Woof / bark', 30], ['Meow', 26], ['Moo', 16], ['Roar', 12], ['Baa', 8], ['Quack', 6]] },
     { id: 'l-clean', q: 'Name something you use to clean', a: [['Broom', 24], ['Mop', 20], ['Vacuum', 18], ['Sponge', 14], ['Soap', 12], ['Cloth', 8]] },
     { id: 'l-remote', q: 'Name something with a remote control', a: [['TV', 64], ['AC', 18], ['Toy car', 8], ['Drone', 6]] },
