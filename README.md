@@ -8,7 +8,7 @@ Palestine and Jordan, and works anywhere.
   reflows: only the answer tile flips when it's revealed
 - **Phone host:** scan a QR code and run the whole game from your phone. You see
   every answer and the points, and you tap right or wrong
-- **286 questions:** 204 main and 82 Lightning Round questions. They're
+- **426 questions:** 304 main and 122 Lightning Round questions. They're
   international, family friendly, and include easy ones about the UAE, Palestine
   and Jordan. Each has an optional **Arabic subtitle**
 - **Our Family questions:** add your own questions from the phone. They're saved
