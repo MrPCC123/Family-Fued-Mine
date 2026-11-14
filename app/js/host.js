@@ -132,6 +132,7 @@
   }
 
   const T = i => esc(S.teams[i].name);
+  const Ts = i => { const n = S.teams[i].name; return esc(n) + (/s$/i.test(n) ? '’' : '’s'); };   // Falcons’ · Ali’s
   const btn = (label, attrs, cls) => '<button class="b ' + (cls || '') + '" ' + (attrs || '') + '>' + label + '</button>';
   const tgl = (key, title, sub, on) => '<div class="tgl' + (on ? ' on' : '') + '" data-tg="' + key + '"><div class="l"><b>' + title + '</b>' + (sub ? '<span>' + sub + '</span>' : '') + '</div><div class="sw"></div></div>';
   const seg = (key, opts, cur) => '<div class="seg">' + opts.map(o => '<button data-set="' + key + '" data-val="' + o[0] + '" class="' + (String(cur) === String(o[0]) ? 'on' : '') + '">' + o[1] + '</button>').join('') + '</div>';
@@ -146,6 +147,25 @@
       $('#foot').innerHTML = FOOTERS[S.screen] ? FOOTERS[S.screen]() : '';
       if (ui.sheet) renderSheet();
     });
+    showNewStep();
+  }
+
+  /** When the round moves to a new step and the host had scrolled down (to tap an answer),
+   *  bring the new instructions back into view. Same-step updates never move the page. */
+  let lastStepKey = null;
+  function showNewStep() {
+    const r = S.round, ln = S.ln;
+    const key = S.screen + '|' + (S.screen === 'board' && r ? [r.no, r.qid, r.phase, r.faceoff.step, r.faceoff.tries.length, r.faceoff.misses || 0].join(',') : '') +
+      (S.screen === 'lightning' && ln ? [ln.player, ln.stage, ln.done].join(',') : '');
+    if (key === lastStepKey) return;
+    const first = lastStepKey === null;
+    lastStepKey = key;
+    if (first || ui.sheet) return;
+    const card = document.querySelector('#main .phase');
+    if (!card) { if (S.screen !== 'lobby') window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+    const head = document.querySelector('.h-top').offsetHeight;
+    const top = card.getBoundingClientRect().top;
+    if (top < head + 4) window.scrollTo({ top: Math.max(0, window.scrollY + top - head - 10), behavior: 'smooth' });
   }
 
   function renderScores() {
@@ -230,18 +250,20 @@
       const r = S.round;
       return '<div class="split"><div class="col">' +
         '<div class="phase blue"><div class="eyebrow">' + esc(roundLabel()) + '</div>' +
-        '<div class="t">Get one player from each team ready</div>' +
-        '<div class="d">When they\'re at the "buzzers", show the question on the TV and read it out.</div></div>' +
+        '<div class="t">Get one player from each team to the front</div>' +
+        '<div class="d">When they\'re ready, tap <b>Show question on TV</b>, read it out loud, and watch who taps first.</div></div>' +
         questionCard(r, true) +
         '<div class="grid2 mt">' + btn('↻ Swap question', 'data-c="swap"') + btn('📋 Choose one', 'data-ui="picker"') + '</div>' +
         '<div class="mt">' + btn(ui.preview ? 'Hide answers' : 'Peek at answers', 'data-ui="preview"', 'sm') + '</div>' +
-        '</div><div class="col">' + (ui.preview ? answerList(r, true) : '') + '</div></div>';
+        '</div><div class="col">' + (ui.preview ? answerList(r, 'preview') : '') + '</div></div>';
     },
 
     board() {
       const r = S.round;
-      // phone: one column; tablet / landscape: question + controls left, answers right
-      return '<div class="split"><div class="col">' + questionCard(r) + phaseCard(r) + '</div><div class="col">' + answerList(r) + '</div></div>';
+      // One step at a time: the tracker shows where we are, the card says what to do,
+      // answers can only be tapped when a tap counts, and the footer holds this step's buttons.
+      // phone: one column; tablet / landscape: question + step left, answers right
+      return stepper(r) + '<div class="split"><div class="col">' + questionCard(r) + phaseCard(r) + '</div><div class="col">' + answerList(r, answersOpen(r) ? 'open' : 'locked') + '</div></div>';
     },
 
     lightning() { return lightningView(); },
@@ -265,54 +287,90 @@
 
   function questionCard(r, intro) {
     const showAr = S.settings.arabic && r.qa;
-    return '<div class="card"><div class="eyebrow">' + esc(intro ? 'Topic · ' + catName(r.cat) : roundLabel() + ' · ' + catName(r.cat)) + '</div>' +
+    return '<div class="card' + (intro ? '' : ' qcard') + '"><div class="eyebrow">' + esc(intro ? 'Topic · ' + catName(r.cat) : roundLabel() + ' · ' + catName(r.cat)) + '</div>' +
       '<div class="qbox">' + esc(r.q) + (showAr ? '<span class="qa ar">' + esc(r.qa) + '</span>' : '') + '</div>' +
       '<div class="read-aloud mt">🎤 Read this out loud</div></div>';
   }
 
+  /* ---- the round, in order: face-off → play or pass → playing → steal → points ---- */
+  const STEPS = ['Face-off', 'Play / pass', 'Playing', 'Steal', 'Points'];
+  function stepIndex(r) {
+    if (r.phase === 'faceoff') return r.faceoff.step === 'decide' ? 1 : 0;
+    return { play: 2, steal: 3, done: 4 }[r.phase] || 0;
+  }
+  function stepper(r) {
+    const cur = stepIndex(r);
+    const noSteal = r.phase === 'done' && r.why !== 'steal' && r.why !== 'defend';   // board cleared (or fixed by hand)
+    return '<ol class="steps" aria-label="Round steps">' + STEPS.map((t, i) => {
+      const skipped = i === 3 && noSteal;
+      const cls = i === cur ? 'now' : i < cur ? (skipped ? 'skip' : 'done') : '';
+      return '<li class="' + cls + '"' + (i === cur ? ' aria-current="step"' : '') + '><i>' + (i < cur && !skipped ? '✓' : skipped ? '–' : i + 1) + '</i><span>' + t + '</span></li>';
+    }).join('') + '</ol>';
+  }
+  /** Answers can be tapped only when a tap means something. */
+  function answersOpen(r) {
+    if (r.phase === 'faceoff') return r.faceoff.step === 'answer';
+    return r.phase === 'play' || r.phase === 'steal' || r.phase === 'done';
+  }
+
   function phaseCard(r) {
     const fo = r.faceoff;
+    const card = (cls, step, title, desc, extra) => '<div class="phase step-card ' + cls + '"><div class="eyebrow">' + step + '</div><div class="t">' + title + '</div>' +
+      (desc ? '<div class="d">' + desc + '</div>' : '') + (extra || '') + '</div>';
     switch (r.phase) {
       case 'faceoff':
         if (fo.step === 'buzz') {
-          return '<div class="phase"><div class="t">⚡ Face-off — who buzzed first?</div>' + clockRow(r) +
-            '<div class="d">Tap the team whose player answered first' + (S.settings.phoneBuzzers ? ' — or let them buzz in on their phones' : (S.settings.keyBuzzers ? ' (or they can hit Left/Right Shift on the laptop)' : '')) + '.</div>' +
-            '<div class="row">' + btn(T(0), 'data-c="buzz" data-team="0"', 'blue big') + btn(T(1), 'data-c="buzz" data-team="1"', 'blue big') + '</div></div>';
+          const how = S.settings.phoneBuzzers ? ' (or they buzz in on their phones)' : '';
+          return card('', 'Step 1 of 5 · Face-off',
+            fo.misses ? '🙈 Both missed. Next two players!' : '⚡ Who tapped first?',
+            (fo.misses ? 'Bring up one new player from each team and read the question again. ' : 'One player from each team. Read the question out loud. ') +
+            'Whoever taps first answers first' + how + '. Pick their team below.');
         }
         if (fo.step === 'answer') {
-          let d;
-          if (!fo.tries.length) d = 'Tap their answer below if it\'s on the board — or ✕ if it isn\'t.';
-          else {
-            const p = fo.tries[0];
-            d = p.i >= 0
-              ? T(p.team) + ' found #' + (p.i + 1) + '. Can ' + T(fo.turn) + ' find a higher one? Tap it, or ✕.'
-              : T(p.team) + ' missed. Any answer on the board wins it for ' + T(fo.turn) + '.';
+          if (!fo.tries.length) {
+            return card('', 'Step 1 of 5 · Face-off', '🎤 ' + T(fo.turn) + ' tapped first. What did they say?',
+              'On the board? <b>Tap it in the answer list.</b> Not on the board? Tap <b>✕</b> below.',
+              clockRow(r, btn('⇄ Oops, ' + T(1 - fo.turn) + ' first', 'data-c="buzz" data-team="' + (1 - fo.turn) + '"', 'xs')));
           }
-          return '<div class="phase"><div class="t">🎤 Answering: ' + T(fo.turn) + '</div><div class="d">' + d + '</div>' +
-            (!fo.tries.length ? '<div class="row">' + btn('Oops — it was ' + T(1 - fo.turn), 'data-c="buzz" data-team="' + (1 - fo.turn) + '"', 'sm ghost') + '</div>' : '') + '</div>';
+          const p = fo.tries[0];
+          const pa = p.i >= 0 ? r.answers[p.i] : null;
+          const beat = pa ? (p.i === 1 ? 'Only #1 beats it.' : 'Anything from #1 to #' + p.i + ' beats it.') : '';
+          return card('', 'Step 1 of 5 · Face-off', '🎤 Now ' + T(fo.turn) + ': can they beat it?',
+            pa ? T(p.team) + ' found #' + (p.i + 1) + ' “' + esc(pa.text) + '”. ' + beat + ' Tap ' + Ts(fo.turn) + ' answer, or ✕.'
+              : T(p.team) + ' missed, so <b>any</b> answer on the board wins the face-off for ' + T(fo.turn) + '. Tap it, or ✕.', clockRow(r));
         }
-        return '<div class="phase"><div class="t">🏆 ' + T(fo.winner) + ' won the face-off!</div><div class="d">Ask them: play this question, or pass it to ' + T(1 - fo.winner) + '? Tap their choice below.</div></div>';
+        return card('', 'Step 2 of 5 · Play or pass', '🏆 ' + T(fo.winner) + ' won the face-off!',
+          'Ask them: <b>play</b> this question, or <b>pass</b> it to ' + T(1 - fo.winner) + '? Tap their choice below.');
       case 'play': {
         const pips = '<span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < r.strikes ? 'on' : '') + '">✕</i>').join('') + '</span>';
-        return '<div class="phase blue"><div class="t">▶ Playing: ' + T(r.control) + ' ' + pips + '</div>' +
-          '<div class="d">Go down the line — tap each answer they find. Wrong answer? Tap ✕. Three strikes and ' + T(1 - r.control) + ' can steal.</div>' + clockRow(r) + '</div>';
+        const left = r.answers.filter(a => !a.shown).length;
+        return card('blue', 'Step 3 of 5 · Playing', '▶ ' + T(r.control) + ' ' + pips,
+          'Ask each player in turn. Right → <b>tap the answer</b>. Wrong → <b>✕</b>. ' + left + ' answer' + (left === 1 ? '' : 's') + ' left. After 3 ✕, ' + T(1 - r.control) + ' get one chance to steal.', clockRow(r));
       }
       case 'steal':
-        return '<div class="phase red"><div class="t">🎯 Steal! One guess for ' + T(1 - r.control) + '</div>' +
-          '<div class="d">They can talk it over. If their answer is on the board, tap it — they steal ' + (r.bank * r.mult) + ' points. If not, tap ✕ and the points stay with ' + T(r.control) + '.</div>' + clockRow(r) + '</div>';
-      case 'done':
-        return '<div class="phase green"><div class="t">' + (r.why === 'steal' ? '💥 Stolen! +' : '🎉 +') + r.awarded + ' points for ' + T(r.winner) + '</div>' +
-          '<div class="d">Tap any hidden answer to show it on the TV (no points). Then continue.</div>' +
-          (r.answers.some(a => !a.shown) ? '<div class="row">' + btn('Reveal all remaining', 'data-c="revealAll"', 'sm') + '</div>' : '') + '</div>';
+        return card('red', 'Step 4 of 5 · Steal', '🎯 ' + T(1 - r.control) + ' can steal ' + (r.bank * r.mult) + ' points!',
+          'They talk it over and give <b>one</b> answer. On the board → tap it and they steal the points. Not on the board → <b>✕ Steal failed</b> and ' + T(r.control) + ' keep them.', clockRow(r));
+      case 'done': {
+        const hidden = r.answers.filter(a => !a.shown).length;
+        const title = r.why === 'steal' ? '💥 ' + T(r.winner) + ' stole ' + r.awarded + ' points!'
+          : r.why === 'defend' ? '🛡 Steal failed! +' + r.awarded + ' for ' + T(r.winner)
+            : r.why === 'clear' ? '🎉 Board cleared! +' + r.awarded + ' for ' + T(r.winner)
+              : '🎉 +' + r.awarded + ' points for ' + T(r.winner);
+        return card('green', 'Step 5 of 5 · Points', title,
+          hidden ? 'Show the ' + hidden + ' answer' + (hidden === 1 ? '' : 's') + ' nobody found (no points), then go on.' : 'Every answer is on the TV. On to the next one!');
+      }
       default: return '';
     }
   }
 
-  function clockRow(r) {
+  /** One compact line under the step card: an optional extra pill (e.g. "Oops") + the countdown. */
+  function clockRow(r, extra) {
     if (r.phase === 'done') return '';
     const c = S.clock;
-    if (c && c.running) return '<div class="row clockrow"><span class="clk">⏱ ' + c.left + 's</span>' + btn('Stop timer', 'data-c="clock" data-act="stop"', 'sm') + '</div>';
-    return '<div class="row clockrow">' + btn('⏱ 10s timer', 'data-c="clock" data-act="start" data-sec="10"', 'sm') + btn('⏱ 20s timer', 'data-c="clock" data-act="start" data-sec="20"', 'sm') + '</div>';
+    const clock = c && c.running
+      ? '<span class="clk">⏱ ' + c.left + 's</span>' + btn('Stop timer', 'data-c="clock" data-act="stop"', 'xs')
+      : btn('⏱ 10s', 'data-c="clock" data-act="start" data-sec="10"', 'xs') + btn('⏱ 20s', 'data-c="clock" data-act="start" data-sec="20"', 'xs');
+    return '<div class="tools clockrow">' + (extra || '') + clock + '</div>';
   }
 
   function presetOn(p) {
@@ -346,18 +404,35 @@
   const arOf = (text, qid) => (S.settings.arabic && window.SSAnswerAr ? window.SSAnswerAr(text, qid) : '');
   const arSmall = (text, qid) => { const a = arOf(text, qid); return a ? '<small class="ar">' + esc(a) + '</small>' : ''; };
 
-  function answerList(r, preview) {
-    return '<div class="answers">' + r.answers.map((a, i) => {
+  /** mode: 'open' (taps reveal), 'locked' (read-only until the right step), 'preview' (before the round). */
+  function answerList(r, mode) {
+    const open = mode === 'open';
+    return '<div class="answers' + (open ? '' : ' locked') + '">' + answersHead(r, mode) + r.answers.map((a, i) => {
       const cls = 'ans' + (a.shown ? ' shown' : '') + (a.late ? ' late' : '');
-      const attrs = preview || a.shown ? '' : 'data-c="reveal" data-i="' + i + '"';
-      return '<button class="' + cls + '" ' + attrs + '><span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx" dir="auto">' + esc(a.text) + arSmall(a.text, r.qid) + '</span><span class="pt">' + a.pts + '</span></button>';
+      const inner = '<span class="no">' + (a.shown ? '✓' : i + 1) + '</span><span class="tx" dir="auto">' + esc(a.text) + arSmall(a.text, r.qid) + '</span><span class="pt">' + a.pts + '</span>';
+      // read-only rows aren't buttons at all, so a stray tap can't do anything
+      return open && !a.shown ? '<button class="' + cls + '" data-c="reveal" data-i="' + i + '">' + inner + '</button>' : '<div class="' + cls + '">' + inner + '</div>';
     }).join('') + '</div>';
+  }
+  function answersHead(r, mode) {
+    let t;
+    if (mode === 'preview') t = '👀 Only you can see these';
+    else if (r.phase === 'faceoff') {
+      const fo = r.faceoff;
+      t = fo.step === 'buzz' ? '🔒 Pick who tapped first, then tap their answer here'
+        : fo.step === 'answer' ? '👇 Tap ' + Ts(fo.turn) + ' answer if it\'s here'
+          : '🔒 Waiting for play or pass';
+    } else if (r.phase === 'play') t = '👇 Tap each answer ' + T(r.control) + ' get right';
+    else if (r.phase === 'steal') t = '👇 Tap ' + Ts(1 - r.control) + ' steal answer if it\'s here';
+    else t = r.answers.some(a => !a.shown) ? 'Tap a hidden answer to show it on the TV (no points)' : 'All answers shown';
+    return '<div class="ans-head">' + t + '</div>';
   }
 
   function howtoCard() {
     return '<div class="card howto"><div class="eyebrow">How to host</div>' +
       (ui.howto ? '<ol>' +
-        '<li><b>Face-off:</b> one player from each team. Read the question; whoever buzzes first answers. Tap the matching answer (or ✕). The higher answer wins.</li>' +
+        '<li><b>One step at a time:</b> this phone walks you through every round in order and only shows the buttons for the step you\'re on.</li>' +
+        '<li><b>Face-off:</b> one player from each team. Read the question; tap the team whose player tapped first, then their answer (or ✕). The higher answer wins.</li>' +
         '<li><b>Play or pass:</b> the winning team chooses to play or hand it over.</li>' +
         '<li><b>Playing:</b> the team takes turns answering. Tap each correct answer. Wrong = ✕ strike.</li>' +
         '<li><b>3 strikes:</b> the other team gets one guess to steal all the points.</li>' +
@@ -455,17 +530,33 @@
     lobby() { return '<div class="wrap"><div class="main">' + btn('▶ Start the game', 'data-c="start"', 'gold big') + '</div></div>'; },
     intro() { return '<div class="wrap">' + undoBtn() + '<div class="main">' + btn('Show question on TV ▶', 'data-c="show"', 'gold big') + '</div></div>'; },
     board() {
+      // only the buttons for the current step: no ✕ before a team is answering, no
+      // "next round" before the round is over
       const r = S.round;
+      const fo = r.faceoff;
+      const stack = (big, small) => '<span class="stack">' + big + '<small>' + small + '</small></span>';
+      const em = i => (S.settings.emblems[i] ? esc(S.settings.emblems[i]) + ' ' : '');
       let main;
       switch (r.phase) {
         case 'faceoff':
-          main = r.faceoff.step === 'decide'
-            ? '<div class="grid2">' + btn('▶ Play', 'data-c="decide" data-play="1"', 'gold big') + btn('Pass ↷', 'data-c="decide" data-play="0"', 'big') + '</div>'
-            : btn('✕ Not on the board', 'data-c="wrong"', 'red big');
+          if (fo.step === 'buzz') {
+            main = '<div class="grid2">' + [0, 1].map(i => btn(stack(em(i) + T(i), 'tapped first'), 'data-c="buzz" data-team="' + i + '"', 'blue big')).join('') + '</div>';
+          } else if (fo.step === 'answer') {
+            main = btn(stack('✕ Not on the board', Ts(fo.turn) + ' answer'), 'data-c="wrong"', 'red big');
+          } else {
+            main = '<div class="grid2">' + btn(stack('▶ Play', T(fo.winner) + ' answer'), 'data-c="decide" data-play="1"', 'gold big') +
+              btn(stack('Pass ↷', T(1 - fo.winner) + ' answer'), 'data-c="decide" data-play="0"', 'big') + '</div>';
+          }
           break;
-        case 'play': main = btn('✕ Wrong — strike ' + Math.min(3, r.strikes + 1), 'data-c="wrong"', 'red big'); break;
-        case 'steal': main = btn('✕ Steal failed', 'data-c="wrong"', 'red big'); break;
-        case 'done': { const n = nextStep(); main = btn(n.label, 'data-c="next"', n.cls + ' big'); break; }
+        case 'play': main = btn(stack('✕ Wrong', 'strike ' + Math.min(3, r.strikes + 1) + ' of 3'), 'data-c="wrong"', 'red big'); break;
+        case 'steal': main = btn(stack('✕ Steal failed', 'points stay with ' + T(r.control)), 'data-c="wrong"', 'red big'); break;
+        case 'done': {
+          const n = nextStep();
+          main = r.answers.some(a => !a.shown)
+            ? '<div class="grid2">' + btn('👁 Show the rest', 'data-c="revealAll"', 'gold big') + btn(n.label, 'data-c="next"', 'big') + '</div>'
+            : btn(n.label, 'data-c="next"', n.cls + ' big');
+          break;
+        }
         default: main = '';
       }
       return '<div class="wrap">' + undoBtn() + '<div class="main">' + main + '</div></div>';
@@ -499,7 +590,8 @@
       btn('↻ Swap question', 'data-c="swap"' + ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '' : ' disabled')) + '</div>' +
       ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '<div class="mt">' + btn('📋 Choose a specific question', 'data-ui="picker"', 'sm') + '</div>' : '');
     if (onBoard && r.phase !== 'done') {
-      h += '<div class="sec"><div class="lbl">Fix the round</div>' +
+      h += '<div class="sec"><div class="lbl">Fix a mistake</div>' +
+        '<div class="note" style="margin:0 0 8px">Tapped the wrong thing? <b>↶ Undo</b> is the easiest fix. Use these only if the round went off track.</div>' +
         '<div class="note" style="margin:0 0 8px">Who is playing this question?</div><div class="grid2">' +
         btn(T(0) + ' playing', 'data-c="control" data-team="0"', r.phase === 'play' && r.control === 0 ? 'gold' : '') +
         btn(T(1) + ' playing', 'data-c="control" data-team="1"', r.phase === 'play' && r.control === 1 ? 'gold' : '') + '</div>';
@@ -515,6 +607,8 @@
         '<div class="note" style="margin:8px 0 6px"><b>' + T(i) + '</b> · ' + S.teams[i].score + '</div><div class="grid4">' +
         [-10, -5, 5, 10].map(d => btn((d > 0 ? '+' : '−') + Math.abs(d), 'data-c="score" data-team="' + i + '" data-delta="' + d + '"', 'sm')).join('') + '</div>').join('') + '</div>';
     }
+    h += '<div class="sec"><div class="lbl">This phone</div>' +
+      '<div class="tgl' + (awake.on ? ' on' : '') + '" data-ui="awake"><div class="l"><b>Keep the screen on</b><span>So the phone doesn\'t lock between turns' + (nativeLock ? '' : ' (plays a silent clip)') + '</span></div><div class="sw"></div></div></div>';
     h += '<div class="sec"><div class="lbl">TV &amp; sound</div>' +
       btn(META.rules ? 'Hide the rules on the TV' : '📖 Show the rules on the TV', 'data-c="rules"', 'sm') + '<div class="mt"></div>' +
       tgl('sound', 'Sound effects', 'Played through the TV', st.sound) +
@@ -613,6 +707,13 @@
         case 'close': closeSheet(); break;
         case 'preview': ui.preview = !ui.preview; render(); break;
         case 'howto': ui.howto = !ui.howto; render(); break;
+        case 'awake':
+          awake.on = !awake.on;
+          try { localStorage.setItem('ss.host.awake', awake.on ? '1' : '0'); } catch (err) { /* private mode */ }
+          if (awake.on) keepAwake(); else sleepAllowed();
+          renderSheet();
+          toast(awake.on ? 'Screen stays on ✓' : 'Screen can lock again');
+          break;
         case 'custom': ui.sheet = 'custom'; renderSheet(); $('#sheetWrap').classList.add('open'); break;
         case 'picker': ui.sheet = 'picker'; renderSheet(); $('#sheetWrap').classList.add('open'); break;
         case 'pickcat': ui.pickCat = t.dataset.cat || 'all'; renderSheet(); break;
@@ -700,6 +801,54 @@
     }
   });
   $('#sheetWrap').addEventListener('click', e => { if (e.target.id === 'sheetWrap') closeSheet(); });
+
+  /* ------------------------------------------------------------------ */
+  /* phone niceties (iPhone first)                                      */
+
+  // iOS Safari only shows :active (button press) styles when a touch listener exists
+  document.addEventListener('touchstart', () => {}, { passive: true });
+
+  // Keep the screen on during the game. The Screen Wake Lock API needs https (or the
+  // laptop itself), and phones reach the game over plain http on the home Wi-Fi — so
+  // phones loop a tiny silent video instead, which stops iPhones (and Android) auto-locking.
+  const awake = { on: true, lock: null, video: null };
+  try { awake.on = localStorage.getItem('ss.host.awake') !== '0'; } catch (e) { /* private mode */ }
+  const nativeLock = 'wakeLock' in navigator && window.isSecureContext;
+  if (!nativeLock) {
+    const v = document.createElement('video');
+    v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+    v.setAttribute('title', 'Survey Showdown'); v.setAttribute('aria-hidden', 'true');
+    v.loop = true; v.preload = 'auto';
+    v.style.cssText = 'position:fixed;left:-200px;top:-200px;width:4px;height:4px;opacity:0;pointer-events:none';
+    v.addEventListener('ended', () => { v.currentTime = 0; v.play().catch(() => {}); });
+    document.body.appendChild(v);
+    awake.video = v;
+    // loaded into memory up front: iOS only plays on a tap, and Safari needs byte-range
+    // support for videos served over http, which a blob doesn't need
+    fetch('media/keepawake.mp4').then(r => (r.ok ? r.blob() : Promise.reject(r.status)))
+      .then(b => { v.src = URL.createObjectURL(new Blob([b], { type: 'video/mp4' })); })
+      .catch(() => { awake.video = null; v.remove(); });
+  }
+  function keepAwake() {
+    if (!awake.on || document.hidden) return;
+    if (nativeLock) {
+      if (!awake.lock) {
+        navigator.wakeLock.request('screen').then(l => {
+          awake.lock = l;
+          l.addEventListener('release', () => { awake.lock = null; });
+        }).catch(() => {});
+      }
+    } else if (awake.video && awake.video.src && awake.video.paused) {
+      awake.video.play().catch(() => {});
+    }
+  }
+  function sleepAllowed() {
+    if (awake.lock) { awake.lock.release().catch(() => {}); awake.lock = null; }
+    if (awake.video) awake.video.pause();
+  }
+  // play() must run inside a tap on iOS: every tap re-arms it (cheap when already playing)
+  ['click', 'touchend'].forEach(ev => document.addEventListener(ev, keepAwake, { capture: true, passive: true }));
+  document.addEventListener('visibilitychange', keepAwake);
 
   let toastT = null;
   function toast(msg) {

@@ -72,7 +72,8 @@ async function step(name, fn) {
 (async () => {
   console.log('End-to-end tests (' + WHICH + ' server, ' + path.basename(CHROME) + ', headless)');
   let info = null;
-  for (let i = 0; i < 50 && !info; i++) { try { info = await getJSON('/api/info'); } catch (e) { await wait(150); } }
+  // up to ~20 s: PowerShell can be slow to start
+  for (let i = 0; i < 130 && !info; i++) { try { info = await getJSON('/api/info'); } catch (e) { await wait(150); } }
   if (!info) throw new Error('server did not start');
   browser = await puppeteer.launch({
     executablePath: CHROME, headless: true, userDataDir: PROFILE,
@@ -124,12 +125,69 @@ async function step(name, fn) {
       await board.screenshot({ path: path.join(SHOTS, '01-board.png') });
     });
 
-    await step('face-off: buzz, answer, play', async () => {
+    await step('face-off in order: answers locked until a team tapped first', async () => {
+      // Step 1 offers only "who tapped first": no answer buttons and no ✕ yet (game-night bug)
+      await waitFor(host, () => document.querySelector('.steps li.now') && document.querySelector('[data-c=buzz][data-team="0"]'), null, 'who-tapped-first buttons');
+      const st = await host.evaluate(() => ({
+        reveal: document.querySelectorAll('[data-c=reveal]').length,
+        wrong: document.querySelectorAll('[data-c=wrong]').length,
+        rows: document.querySelectorAll('.answers.locked .ans').length,
+        step: document.querySelector('.steps li.now span').textContent
+      }));
+      assert.strictEqual(st.reveal, 0, 'no answer buttons before the buzz');
+      assert.strictEqual(st.wrong, 0, 'no ✕ before the buzz');
+      assert.ok(st.rows >= 4, 'the host still sees the answers (read-only)');
+      assert.strictEqual(st.step, 'Face-off');
+      // a laptop key out of order reveals nothing, and the TV says what to do instead
+      await board.keyboard.press('3');
+      await waitFor(board, () => document.getElementById('toast').classList.contains('show') && /who tapped first/i.test(document.getElementById('toast').textContent), null, 'order hint on the TV');
+      assert.strictEqual((await boardState(board)).round.answers.filter(a => a.shown).length, 0, 'key 3 before the buzz reveals nothing');
+      await host.screenshot({ path: path.join(SHOTS, '02a-host-step1.png') });
+    });
+
+    await step('iPhone sizes: the step and the first answers fit above the buttons', async () => {
+      // what Safari leaves on screen once its toolbars show: iPhone 14/15 and iPhone SE
+      const measure = () => host.evaluate(() => {
+        const foot = document.getElementById('foot').getBoundingClientRect().top;
+        const card = document.querySelector('#main .phase').getBoundingClientRect();
+        const ans = [...document.querySelectorAll('.answers .ans')].map(a => a.getBoundingClientRect());
+        const steps = document.querySelector('.steps').getBoundingClientRect();
+        return { foot, cardBottom: card.bottom, answersAbove: ans.filter(r => r.bottom <= foot + 0.5).length, stepsRight: steps.right,
+          overflowX: document.documentElement.scrollWidth - innerWidth, tapTarget: Math.min(...[...document.querySelectorAll('#foot .b')].map(b => b.getBoundingClientRect().height)) };
+      });
+      await tap(host, '[data-c=buzz][data-team="0"]');
+      await host.setViewport({ width: 390, height: 664, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+      await wait(300);
+      let m = await measure();
+      assert.ok(m.overflowX <= 0, 'no sideways scrolling on an iPhone (' + m.overflowX + 'px)');
+      assert.ok(m.cardBottom <= m.foot, 'the step card is fully visible above the buttons');
+      assert.ok(m.answersAbove >= 2, 'the first answers are tappable without scrolling (' + m.answersAbove + ')');
+      assert.ok(m.tapTarget >= 44, 'footer buttons are at least 44pt tall (' + m.tapTarget + ')');
+      await host.screenshot({ path: path.join(SHOTS, '02b-iphone-14.png') });
+      await host.setViewport({ width: 375, height: 548, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+      await wait(300);
+      m = await measure();
+      assert.ok(m.overflowX <= 0, 'no sideways scrolling on an iPhone SE');
+      assert.ok(m.cardBottom <= m.foot, 'iPhone SE: the step card is fully visible above the buttons');
+      assert.ok(m.answersAbove >= 1, 'iPhone SE: the first answer is tappable without scrolling (' + m.answersAbove + ')');
+      await host.screenshot({ path: path.join(SHOTS, '02c-iphone-se.png') });
+      // the keep-the-screen-on clip is served as a video by every server
+      const clip = await host.evaluate(() => fetch('media/keepawake.mp4').then(r => r.blob().then(b => ({ ok: r.ok, type: r.headers.get('content-type'), size: b.size }))));
+      assert.ok(clip.ok && /^video\/mp4/.test(clip.type) && clip.size > 10000, 'keep-awake clip served as video/mp4 (' + JSON.stringify(clip) + ')');
+      await host.setViewport({ width: 390, height: 844, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+      await tap(host, '[data-c=undo]');                     // back to "who tapped first?"
+      await waitFor(host, () => document.querySelector('[data-c=buzz][data-team="0"]'), null, 'back to step 1');
+    });
+
+    await step('face-off: buzz, answer, play or pass', async () => {
       await tap(host, '[data-c=buzz][data-team="0"]');
       await tap(host, '[data-c=reveal][data-i="1"]');
       await waitFor(board, () => document.querySelectorAll('.tile.shown').length === 1, null, 'one tile flipped');
       await tap(host, '[data-c=wrong]');            // other team misses → team 1 wins the face-off
       await waitFor(host, () => document.querySelector('[data-c=decide][data-play="1"]'), null, 'play/pass buttons');
+      // Step 2 offers only play / pass
+      assert.strictEqual(await host.evaluate(() => document.querySelectorAll('[data-c=reveal],[data-c=wrong]').length), 0, 'only play / pass while deciding');
+      assert.strictEqual(await host.evaluate(() => document.querySelector('.steps li.now span').textContent), 'Play / pass');
       await tap(host, '[data-c=decide][data-play="1"]');
       await waitFor(board, () => window.SSDisplay.engine.state.round.phase === 'play', null, 'play phase');
       const s = await boardState(board);
@@ -189,6 +247,7 @@ async function step(name, fn) {
     await step('countdown: phone starts a 10s timer, TV shows it', async () => {
       await tap(host, '[data-c=next]');
       await tap(host, '[data-c=show]');
+      await tap(host, '[data-c=buzz][data-team="1"]');     // the timer is offered once a team is answering
       await tap(host, '[data-c=clock][data-sec="10"]');
       await waitFor(board, () => !document.getElementById('clock').hidden, null, 'clock visible');
       await wait(1300);
