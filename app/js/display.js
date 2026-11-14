@@ -99,7 +99,7 @@
     if (m.from === 'host') {
       const wasConnected = hostConnected();
       lastHostAt = Date.now();
-      if (!wasConnected) { renderPresence(); toast('📱 Host connected'); }
+      if (!wasConnected) { renderPresence(); toast('📱 Host connected'); SSSound.play('chime'); }
     }
     switch (m.type) {
       case 'hello': broadcast(); break;
@@ -273,6 +273,10 @@
   function showScreen(name) {
     if (name === lastScreen) return;
     document.body.dataset.screen = name;
+    if (lastScreen) {
+      $('#banner').classList.remove('show');
+      $('#xOverlay').classList.remove('show');
+    }
     $$('.screen').forEach(el => el.classList.toggle('active', el.id === 'scr-' + name));
     if (lastScreen === 'final' || lastScreen === 'lightning') stopConfetti();
     lastScreen = name;
@@ -293,8 +297,13 @@
   }
 
   function renderLobby(s) {
-    $('#lobbyTeam0').textContent = s.settings.teams[0];
-    $('#lobbyTeam1').textContent = s.settings.teams[1];
+    const st = s.settings;
+    $('#lobbyTeam0').textContent = st.teams[0];
+    $('#lobbyTeam1').textContent = st.teams[1];
+    const scoring = st.scoring === 'flat' ? 'simple scoring' : st.scoring === 'rising' ? 'rising points' : 'double & triple finale';
+    $('#lobbySum').innerHTML = '<span><b>' + st.rounds + '</b> rounds</span><span>' + scoring + '</span>' +
+      (st.lightning ? '<span>⚡ Lightning Round · goal <b>' + st.target + '</b></span>' : '') +
+      (st.phoneBuzzers ? '<span>📲 phone buzzers</span>' : '');
     renderPresence();
   }
 
@@ -335,6 +344,11 @@
     m.hidden = r.mult <= 1;
     m.textContent = r.mult === 2 ? 'DOUBLE POINTS · ×2' : r.mult === 3 ? 'TRIPLE POINTS · ×3' : '×' + r.mult;
     $('#introCat').innerHTML = 'Topic: <b>' + esc(catName(r.cat)) + '</b>';
+    const sc = s.teams;
+    const lead = sc[0].score === sc[1].score ? -1 : (sc[0].score > sc[1].score ? 0 : 1);
+    $('#introScore').innerHTML = r.no > 1 || r.tiebreak
+      ? sc.map((t, i) => '<span class="' + (i === lead ? 'lead' : '') + '">' + esc(t.name) + '<b>' + t.score + '</b></span>').join('')
+      : '';
   }
 
   function teamCard(i) { return $('#team' + i); }
@@ -599,6 +613,19 @@
     c.classList.remove('buzzed'); void c.offsetWidth; c.classList.add('buzzed');
   }
 
+  /** Run a delayed effect only if the game is still where it was when scheduled. */
+  function laterIf(ms, stillValid, fn) {
+    const qid = engine.state.round && engine.state.round.qid;
+    const screen = engine.state.screen;
+    later(ms, () => {
+      const now = engine.state;
+      if (now.screen !== screen) return;
+      if (qid && (!now.round || now.round.qid !== qid)) return;
+      if (stillValid && !stillValid(now)) return;
+      fn();
+    });
+  }
+
   function playFx(list, s, prev) {
     const T = i => s.teams[i].name;
     (list || []).forEach(f => {
@@ -613,16 +640,16 @@
           SSSound.play('buzz', f.team); flashTeam(f.team);
           banner(f.player ? 'BUZZED IN FIRST' : 'FACE-OFF', T(f.team), 'What\'s your answer?', { dur: 1.8 });
           break;
-        case 'turn': later(1300, () => toast('Over to ' + T(f.team) + ' — can you beat it?')); break;
-        case 'foReset': later(1300, () => { toast('Nobody found one — next two players!'); SSSound.play('whoosh'); }); break;
-        case 'foWin': later(900, () => { SSSound.play('chime'); banner('FACE-OFF WON', T(f.team), 'Play or pass?', { dur: 2.2 }); }); break;
+        case 'turn': laterIf(1300, n => n.round.phase === 'faceoff', () => toast('Over to ' + T(f.team) + ' — can you beat it?')); break;
+        case 'foReset': laterIf(1300, n => n.round.phase === 'faceoff', () => { toast('Nobody found one — next two players!'); SSSound.play('whoosh'); }); break;
+        case 'foWin': laterIf(900, n => n.round.phase === 'faceoff' && n.round.faceoff.step === 'decide', () => { SSSound.play('chime'); banner('FACE-OFF WON', T(f.team), 'Play or pass?', { dur: 2.2 }); }); break;
         case 'control':
           SSSound.play('whoosh');
           toast(f.passed ? T(1 - f.team) + ' passed — over to ' + T(f.team) : T(f.team) + ' — your turn to play!');
           break;
-        case 'steal': later(1400, () => { SSSound.play('steal'); banner('STEAL CHANCE', T(f.team), 'One guess for ' + (s.round.bank * s.round.mult) + ' points', { red: true, dur: 2.8 }); }); break;
+        case 'steal': laterIf(1400, n => n.round.phase === 'steal', () => { SSSound.play('steal'); banner('STEAL CHANCE', T(f.team), 'One guess for ' + (s.round.bank * s.round.mult) + ' points', { red: true, dur: 2.8 }); }); break;
         case 'roundWin':
-          later(f.why === 'defend' ? 1300 : 850, () => {
+          laterIf(f.why === 'defend' ? 1300 : 850, n => n.round.phase === 'done', () => {
             SSSound.play('win');
             floatPlus(f.team, f.pts);
             banner(f.why === 'steal' ? 'STOLEN!' : 'ROUND WON', T(f.team), '+' + f.pts + ' points', { dur: 2.8 });
@@ -639,13 +666,13 @@
         case 'timeUp': SSSound.play('timeUp'); toast('⏱ Time\'s up!'); break;
         case 'lnDup': SSSound.play('dup'); banner('ALREADY SAID', 'Try again!', 'Player 1 gave that answer', { red: true, dur: 1.6 }); break;
         case 'lnAllIn': toast('All five answered!'); break;
-        case 'lnP1Done': later(1300, () => toast('Player 1 scored ' + f.total + ' — Player 2, your turn next!', 3500)); break;
+        case 'lnP1Done': laterIf(1300, null, () => toast('Player 1 scored ' + f.total + ' — Player 2, your turn next!', 3500)); break;
         case 'lnP2': SSSound.play('whoosh'); toast('Player 2 — get ready! Player 1\'s answers are hidden'); break;
         case 'lnWin':
-          later(1300, () => { SSSound.play('fanfare'); burstConfetti(6000); banner('YOU DID IT!', f.total + ' POINTS', 'Lightning Round won by ' + T(s.ln.team) + '!', { dur: 4 }); });
+          laterIf(1300, null, () => { SSSound.play('fanfare'); burstConfetti(6000); banner('YOU DID IT!', f.total + ' POINTS', 'Lightning Round won by ' + T(s.ln.team) + '!', { dur: 4 }); });
           break;
         case 'lnLose':
-          later(1300, () => { SSSound.play('lose'); banner('SO CLOSE!', f.total + ' points', 'Goal was ' + s.settings.target, { dur: 3.2 }); });
+          laterIf(1300, null, () => { SSSound.play('lose'); banner('SO CLOSE!', f.total + ' points', 'Goal was ' + s.settings.target, { dur: 3.2 }); });
           break;
         case 'final': later(300, () => { SSSound.play('fanfare'); burstConfetti(7000); }); break;
         case 'undo': SSSound.play('undo'); toast('↶ Undone'); break;
