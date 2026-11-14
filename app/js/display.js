@@ -660,8 +660,9 @@
   const cx = cv.getContext('2d');
   let parts = [], confettiUntil = 0, confettiRaf = 0;
   function sizeConfetti() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    cv.width = window.innerWidth * dpr; cv.height = window.innerHeight * dpr;
+    // confetti doesn't need retina sharpness — keep the canvas ≤ ~1920px wide so 4K TVs stay smooth
+    const dpr = Math.min(window.devicePixelRatio || 1, 1920 / Math.max(1, window.innerWidth), 1.5);
+    cv.width = Math.round(window.innerWidth * dpr); cv.height = Math.round(window.innerHeight * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
   function burstConfetti(ms) {

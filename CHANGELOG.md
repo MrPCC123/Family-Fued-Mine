@@ -3,6 +3,23 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [1.1.0] — 2026-11-14
+
+### Added
+- 8 more easy regional questions (UAE and Jordan famous for, rain in the UAE,
+  Gulf drinks, after iftar, Abu Dhabi sights, village life, Global Village),
+  each with an Arabic subtitle. Now 204 main questions.
+- "How to play" overlay on the TV for players (key **I** or host menu).
+- Connection tips under the QR code if no phone connects within 45 seconds.
+- Warning on the TV and the phone when two game boards are open at once.
+
+### Improved
+- Added obvious answers that players would expect (Bread on the Palestinian
+  breakfast table, Eat breakfast, Haifa, Mansaf, Onion in tabbouleh, Mount
+  Nebo, presents on Eid, onions and lettuce in shawarma…).
+- Host layout on very small phones (320 px).
+- Confetti canvas capped for smooth animation on 4K TVs.
+
 ## [1.0.0] — 2026-11-14
 
 First complete release.

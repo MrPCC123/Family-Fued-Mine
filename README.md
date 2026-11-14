@@ -76,6 +76,7 @@ From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear):
 - Lightning Round on/off, goal (150/200/250) and timers
 - Arabic subtitles, laptop buzzers (Left Shift / Right Shift), phone buzzers,
   calmer animations, and the small host QR in the corner of the board
+- **Show the rules on the TV** for first-time players (host menu, or press **I**)
 
 Questions you've played are remembered on the laptop, so you won't see repeats
 until you've gone through all of them. *Mark every question as unplayed* resets that.
@@ -91,7 +92,8 @@ until you've gone through all of them. *Mark every question as unplayed* resets 
 | `W` | Swap question | `B` | Player-buzzer QR |
 | `F` | Fullscreen | `H` | Host panel on laptop |
 | `S` | Settings | `M` | Mute |
-| `Q` | Show/hide host QR | `?` | Help |
+| `Q` | Show/hide host QR | `I` | How to play (for players) |
+| `A` | Switch QR network address | `?` | Help |
 
 Lightning Round: `Space` start/pause timer · `Enter` reveal next · `N` next player · `D` duplicate buzzer.
 
