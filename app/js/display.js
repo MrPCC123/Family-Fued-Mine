@@ -492,7 +492,8 @@
     } else {
       strip.style.opacity = 1;
       strip.querySelector('.qn').textContent = 'Q' + (qi + 1);
-      strip.querySelector('.qt').textContent = ln.qs[qi].q;
+      const qa = s.settings.arabic && ln.qs[qi].qa ? ln.qs[qi].qa : '';
+      strip.querySelector('.qt').innerHTML = esc(ln.qs[qi].q) + (qa ? ' <span class="ar qa-inline">· ' + esc(qa) + '</span>' : '');
       strip.classList.toggle('dim', ln.stage === 'ready');
     }
     renderLnTotals(s);
@@ -852,6 +853,7 @@
     if (unlocked) return;
     unlocked = true;
     $('#unlock').hidden = true;
+    document.body.classList.remove('locked');
     requestWakeLock();
     broadcast();
   }

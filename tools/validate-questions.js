@@ -7,7 +7,10 @@ const vm = require('vm');
 const file = path.join(__dirname, '..', 'app', 'js', 'questions.js');
 const sandbox = { window: {} };
 vm.runInNewContext(fs.readFileSync(file, 'utf8'), sandbox, { filename: file });
+const arFile = path.join(__dirname, '..', 'app', 'js', 'questions-ar.js');
+vm.runInNewContext(fs.readFileSync(arFile, 'utf8'), sandbox, { filename: arFile });
 const bank = sandbox.window.SS_QUESTIONS;
+const AR = sandbox.window.SS_QUESTIONS_AR || {};
 
 const CATS = ['arab', 'world', 'food', 'home', 'kids', 'modern', 'travel'];
 const errors = [], warnings = [];
@@ -51,6 +54,9 @@ function check(q, kind) {
 
 bank.main.forEach(q => check(q, 'main'));
 bank.lightning.forEach(q => check(q, 'lightning'));
+const allIds = new Set(bank.main.concat(bank.lightning).map(q => q.id));
+bank.main.concat(bank.lightning).forEach(q => { if (!q.qa) warnings.push(`${q.id} has no Arabic subtitle`); });
+Object.keys(AR).forEach(id => { if (!allIds.has(id)) errors.push(`Arabic subtitle for unknown id "${id}"`); });
 
 const byCat = {};
 bank.main.forEach(q => { byCat[q.cat] = (byCat[q.cat] || 0) + 1; });

@@ -335,6 +335,7 @@ body.reduce .front::after { animation: none; }
   opacity: 0; visibility: hidden;
   transition: transform 0.45s cubic-bezier(.2, 1.2, .3, 1), opacity 0.3s, visibility 0s linear 0.45s; white-space: nowrap;
 }
+body.locked:not([data-screen=lobby]) #toast { top: 96px; }
 #toast.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; transition: transform 0.45s cubic-bezier(.2, 1.2, .3, 1), opacity 0.2s; }
 
 /* ---------------- lightning round ---------------- */
@@ -400,6 +401,7 @@ body.reduce .front::after { animation: none; }
 .ln-q .qn { flex: none; color: var(--navy-900); background: var(--gold-flat); font-weight: 800; padding: 4px 18px; border-radius: 999px; margin-right: 22px; font-size: 30px; }
 .ln-q .qt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ln-q.dim { opacity: 0.45; }
+.ln-q .qa-inline { color: var(--blue-200); font-size: 0.85em; margin-left: 12px; }
 
 /* ---------------- final ---------------- */
 .fin-wrap { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }

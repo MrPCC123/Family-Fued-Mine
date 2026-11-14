@@ -341,7 +341,7 @@
       let res = '';
       if (e.i !== null) res = '<div class="res' + (e.pts ? '' : ' zero') + '">' + esc(e.text || 'No match') + ' · ' + e.pts + (e.shown ? ' ✓' : '') + '</div>';
       else if (e.pass) res = '<div class="res pass">passed</div>';
-      html += '<div class="ln-q' + (cur ? ' cur' : '') + '"><button class="head" data-c="lnGoto" data-q="' + qi + '"><span class="qn">' + (qi + 1) + '</span><span class="qt">' + esc(q.q) + '</span>' + res + '</button>';
+      html += '<div class="ln-q' + (cur ? ' cur' : '') + '"><button class="head" data-c="lnGoto" data-q="' + qi + '"><span class="qn">' + (qi + 1) + '</span><span class="qt">' + esc(q.q) + (S.settings.arabic && q.qa ? '<br><small class="ar" style="color:var(--blue-200)">' + esc(q.qa) + '</small>' : '') + '</span>' + res + '</button>';
       if (open || (ln.stage === 'ready' && p === 0)) {
         html += '<div class="body">';
         if (p === 1) {
