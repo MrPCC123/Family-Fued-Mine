@@ -24,7 +24,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 APP_DIR = os.path.join(ROOT, "app")
-DATA_DIR = os.path.join(ROOT, ".runtime")
+DATA_DIR = os.environ.get("SS_DATA_DIR") or os.path.join(ROOT, ".runtime")   # override for tests
 CUSTOM_FILE = os.path.join(DATA_DIR, "custom-questions.json")
 ROLES = {"display", "host", "buzzer"}
 ROUTES = {"/": "/index.html", "/host": "/host.html", "/buzz": "/buzz.html", "/editor": "/editor.html"}

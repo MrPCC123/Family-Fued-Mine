@@ -27,14 +27,22 @@ const PROFILE = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-e2e-chrome-'));
 const SHOTS = path.join(__dirname, 'e2e-shots');
 fs.mkdirSync(SHOTS, { recursive: true });
 
-const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), '--port', String(PORT)], {
-  env: Object.assign({}, process.env, { SS_DATA_DIR: DATA }), stdio: ['ignore', 'pipe', 'pipe']
-});
+// SS_SERVER=python runs the same test against the Python fallback server
+const WHICH = ['python', 'powershell'].indexOf(process.env.SS_SERVER) >= 0 ? process.env.SS_SERVER : 'node';
+const ENV = Object.assign({}, process.env, { SS_DATA_DIR: DATA });
+const server = WHICH === 'python'
+  ? spawn('python', ['-u', path.join(__dirname, '..', 'server.py'), '--port', String(PORT)], { env: ENV, stdio: ['ignore', 'pipe', 'pipe'] })
+  : WHICH === 'powershell'
+    ? spawn('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(__dirname, '..', 'server.ps1'), '-Port', String(PORT)], { env: ENV, stdio: ['ignore', 'pipe', 'pipe'] })
+    : spawn(process.execPath, [path.join(__dirname, '..', 'server.js'), '--port', String(PORT)], { env: ENV, stdio: ['ignore', 'pipe', 'pipe'] });
 let port = PORT;
 server.stdout.on('data', d => { const m = /localhost:(\d+)/.exec(String(d)); if (m) port = Number(m[1]); });
 let browser = null;
 const cleanup = () => {
-  try { server.kill(); } catch (e) { /* gone */ }
+  try {
+    if (process.platform === 'win32') require('child_process').execSync('taskkill /PID ' + server.pid + ' /T /F', { stdio: 'ignore' });
+    else server.kill();
+  } catch (e) { /* already gone */ }
   try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) { /* ignore */ }
 };
 process.on('exit', cleanup);
@@ -62,9 +70,10 @@ async function step(name, fn) {
 }
 
 (async () => {
-  console.log('End-to-end tests (' + path.basename(CHROME) + ', headless)');
-  await wait(800);
-  const info = await getJSON('/api/info');
+  console.log('End-to-end tests (' + WHICH + ' server, ' + path.basename(CHROME) + ', headless)');
+  let info = null;
+  for (let i = 0; i < 50 && !info; i++) { try { info = await getJSON('/api/info'); } catch (e) { await wait(150); } }
+  if (!info) throw new Error('server did not start');
   browser = await puppeteer.launch({
     executablePath: CHROME, headless: true, userDataDir: PROFILE,
     args: ['--autoplay-policy=no-user-gesture-required', '--no-first-run', '--no-default-browser-check', '--mute-audio']
@@ -122,14 +131,16 @@ async function step(name, fn) {
       await tap(host, '[data-c=wrong]');            // other team misses → team 1 wins the face-off
       await waitFor(host, () => document.querySelector('[data-c=decide][data-play="1"]'), null, 'play/pass buttons');
       await tap(host, '[data-c=decide][data-play="1"]');
+      await waitFor(board, () => window.SSDisplay.engine.state.round.phase === 'play', null, 'play phase');
       const s = await boardState(board);
       assert.strictEqual(s.round.phase, 'play');
       assert.strictEqual(s.round.control, 0);
     });
 
     await step('a double tap on ✕ only counts one strike', async () => {
+      await waitFor(host, () => document.querySelector('[data-c=wrong]'), null, 'strike button');
       await host.evaluate(() => { const b = document.querySelector('[data-c=wrong]'); b.click(); b.click(); });
-      await wait(500);
+      await wait(900);
       assert.strictEqual((await boardState(board)).round.strikes, 1);
     });
 
