@@ -174,7 +174,7 @@ function Handle-Client($Client) {
         $raw = $req.Body.Trim()
         if (-not $raw.StartsWith('{')) { Send-Json $stream 400 '{"error":"bad body"}'; return }
         if ($role -eq 'display') {
-            if ($raw -match '^\{"type":"state"') { $script:LastState = $raw }
+            if ($raw -match '^\{\s*"type"\s*:\s*"state"') { $script:LastState = $raw }
             Add-Message @('host', 'buzzer') $raw
         } else {
             $stamped = '{"serverTime":' + [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds() + ',' + $raw.Substring(1)

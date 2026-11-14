@@ -127,8 +127,9 @@
           // Find out why: bad key (403), no SSE support (404 -> poll) or server down.
           this.probe().then(kind => {
             if (kind === 'denied') this.setStatus({ denied: true });
-            else if (kind === 'poll' || (!opened && ++this.sseFails >= 2)) this.startPolling();
-            else setTimeout(() => this.connect(), 1500);
+            else if (kind === 'noapi') { this.setStatus({ mode: 'local' }); setTimeout(() => this.connect(), 15000); }
+            else if (kind === 'poll') this.startPolling();
+            else setTimeout(() => this.connect(), opened ? 1500 : 3000);
           });
         }
       };
@@ -136,7 +137,7 @@
 
     probe() {
       return fetch('/api/poll?role=' + this.role + '&k=' + encodeURIComponent(this.key) + '&id=' + this.pollId + '&since=999999999', { cache: 'no-store' })
-        .then(r => r.status === 403 ? 'denied' : (r.ok ? 'poll' : 'down'))
+        .then(r => r.status === 403 ? 'denied' : r.status === 404 ? 'noapi' : (r.ok ? 'poll' : 'down'))
         .catch(() => 'down');
     }
 
@@ -157,6 +158,7 @@
         fetch(url, { cache: 'no-store' })
           .then(r => {
             if (r.status === 403) { this.setStatus({ online: false, denied: true }); return null; }
+            if (r.status === 404) { this.polling = false; this.setStatus({ online: false, mode: 'local' }); setTimeout(() => this.connect(), 15000); return null; }
             return r.json();
           })
           .then(j => {
@@ -168,7 +170,7 @@
             (j.msgs || []).forEach(m => this.handleRaw(m));
           })
           .catch(() => this.setStatus({ online: false }))
-          .then(() => setTimeout(tick, this.status.denied ? 4000 : (document.hidden ? 1500 : 280)));
+          .then(() => { if (this.polling) setTimeout(tick, this.status.denied ? 4000 : (document.hidden ? 1500 : 280)); });
       };
       tick();
     }

@@ -302,7 +302,9 @@
     if (hint) {
       hint.innerHTML = ok
         ? '<span class="dot ok"></span><span>The host is setting up the game…</span>'
-        : '<span class="dot"></span><span>Scan the code to host — or press <b>Space</b> to start with the keyboard</span>';
+        : (hostUrl()
+          ? '<span class="dot"></span><span>Scan the code to host — or press <b>Space</b> to start with the keyboard</span>'
+          : '<span class="dot"></span><span>Press <b>H</b> to host from this laptop — or <b>Space</b> to start with the keyboard</span>');
     }
   }
 

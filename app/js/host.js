@@ -65,7 +65,7 @@
     }
     if (tvConnected()) {
       dot.className = 'sdot ok';
-      txt.textContent = net.mode === 'poll' ? 'TV connected (slow mode)' : 'TV connected';
+      txt.textContent = 'TV connected';
       cover.hidden = true;
     } else {
       dot.className = 'sdot';
