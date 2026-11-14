@@ -469,6 +469,7 @@
     const p = t[t.length - 2], q = last;
     if (p.i < 0 && q.i < 0) {                                          // both missed: next pair
       fo.step = 'buzz'; fo.tries = []; fo.first = null; fo.turn = null;
+      fo.misses = (fo.misses || 0) + 1;
       fx.push({ k: 'foReset' });
       return;
     }
@@ -632,9 +633,13 @@
       const take = () => { a.shown = true; r.bank += a.pts; fx.push({ k: 'reveal', i: c.i, top: c.i === 0, pts: a.pts }); };
       switch (r.phase) {
         case 'faceoff': {
-          take();
+          // Strict order: an answer only counts once we know which team is answering.
+          // (Before the buzz, or while the winner decides play/pass, nothing can be revealed.)
           const fo = r.faceoff;
-          if (fo.step === 'answer') { fo.tries.push({ team: fo.turn, i: c.i }); resolveFaceoff(r, fx); }
+          if (fo.step !== 'answer') return false;
+          take();
+          fo.tries.push({ team: fo.turn, i: c.i });
+          resolveFaceoff(r, fx);
           break;
         }
         case 'play':
@@ -666,8 +671,10 @@
       switch (r.phase) {
         case 'faceoff': {
           const fo = r.faceoff;
+          if (fo.step !== 'answer') return false;          // nobody is answering yet / play-or-pass
           fx.push({ k: 'x', n: 1 });
-          if (fo.step === 'answer') { fo.tries.push({ team: fo.turn, i: -1 }); resolveFaceoff(r, fx); }
+          fo.tries.push({ team: fo.turn, i: -1 });
+          resolveFaceoff(r, fx);
           break;
         }
         case 'play':

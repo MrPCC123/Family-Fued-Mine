@@ -148,9 +148,25 @@
       default: {
         const changed = engine.dispatch(cmd);
         if (!changed) broadcast();   // keep phones in sync even if nothing changed
+        return changed;
       }
     }
   }
+
+  /** What the laptop keyboard should do next, when a key was pressed out of order. */
+  function orderHint(c) {
+    const s = engine.state, r = s.round;
+    if (s.screen !== 'board' || !r || (c !== 'reveal' && c !== 'wrong' && c !== 'revealAll' && c !== 'decide')) return '';
+    if (r.phase === 'faceoff') {
+      if (r.faceoff.step === 'buzz') return 'Pick who tapped first: press ← or → (or Left / Right Shift)';
+      if (r.faceoff.step === 'decide') return teamName(r.faceoff.winner) + ' won the face-off: press P to play or O to pass';
+      if (c === 'decide') return 'Finish the face-off first: number key for an answer, X if it\'s not on the board';
+    }
+    if (c === 'revealAll' && r.phase !== 'done') return 'Reveal the rest after the round is over';
+    if (r.phase === 'done') return 'Round over: press R to show the rest, Space for the next round';
+    return '';
+  }
+  function teamName(i) { return engine.state.teams[i].name; }
 
   // Coalesce several calls in the same tick into one message. A microtask (not a
   // timer) so it is never delayed when the browser throttles a background tab.
@@ -962,7 +978,13 @@
 
   /* ================================================================== */
   /* keyboard                                                           */
-  function cmd(c, extra) { unlock(); runCommand(Object.assign({ c: c }, extra || {})); }
+  function cmd(c, extra) {
+    unlock();
+    if (runCommand(Object.assign({ c: c }, extra || {})) === false) {
+      const hint = orderHint(c);
+      if (hint) toast(hint);
+    }
+  }
 
   document.addEventListener('keydown', e => {
     if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) {
@@ -999,10 +1021,9 @@
         break;
       case 'ArrowLeft': case 'ArrowRight': {
         const team = k === 'ArrowLeft' ? 0 : 1;
-        if (s.screen === 'board' && r) {
-          if (r.phase === 'faceoff' && (r.faceoff.step === 'buzz' || (r.faceoff.step === 'answer' && !r.faceoff.tries.length))) cmd('buzz', { team: team });
-          else if (r.phase !== 'done') cmd('control', { team: team });
-        }
+        // ← / → only pick who buzzed first (changing the playing team mid-round is
+        // a fix that lives in the host menu, so a stray key can't wreck the round)
+        if (s.screen === 'board' && r && r.phase === 'faceoff' && (r.faceoff.step === 'buzz' || (r.faceoff.step === 'answer' && !r.faceoff.tries.length))) cmd('buzz', { team: team });
         break;
       }
       case 'p': case 'P': if (s.screen === 'board') cmd('decide', { play: true }); break;
@@ -1091,8 +1112,9 @@
   firstPaint = false;
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
   if (engine.resumed) later(600, () => toast('Welcome back — your game was resumed', 3200));
-  // The launcher opens the board in an app window where sound is allowed without a click —
-  // if so, skip the "click once" prompt entirely.
+  // The board opens as a normal browser tab. Most browsers only allow sound after a click
+  // (the "click once" prompt does that and goes fullscreen); if this browser already
+  // allows it, skip the prompt entirely.
   try { SSSound.unlock(); } catch (e) { /* ignore */ }
   later(500, () => {
     if (SSSound.ready && !unlocked) {

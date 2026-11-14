@@ -104,6 +104,52 @@ test('face-off: first misses, second gets any answer', () => {
   assert.strictEqual(g.s().round.faceoff.winner, 0);
 });
 
+test('strict order: no reveal or ✕ before someone buzzes, or while deciding play/pass', () => {
+  // The bug from game night: answers revealed before a team was picked counted for
+  // nobody, ✕ did nothing, and the question never ended.
+  const g = newGame({ rounds: 3 });
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  const r0 = () => g.s().round;
+  assert.strictEqual(g.eng.dispatch({ c: 'reveal', i: 2 }), false, 'reveal before buzz is refused');
+  assert.strictEqual(g.eng.dispatch({ c: 'wrong' }), false, '✕ before buzz is refused');
+  assert.strictEqual(g.eng.dispatch({ c: 'revealAll' }), false, 'reveal-all mid-round is refused');
+  assert.ok(r0().answers.every(a => !a.shown));
+  assert.strictEqual(r0().bank, 0);
+  // face-off: team 0 finds #3, team 1 misses → team 0 wins the face-off
+  g.eng.dispatch({ c: 'buzz', team: 0 });
+  g.eng.dispatch({ c: 'reveal', i: 2 });
+  assert.strictEqual(r0().faceoff.turn, 1);
+  g.eng.dispatch({ c: 'wrong' });
+  assert.strictEqual(r0().faceoff.step, 'decide');
+  assert.strictEqual(r0().faceoff.winner, 0);
+  // while they decide, nothing else counts
+  assert.strictEqual(g.eng.dispatch({ c: 'reveal', i: 1 }), false, 'reveal during play/pass is refused');
+  assert.strictEqual(g.eng.dispatch({ c: 'wrong' }), false, '✕ during play/pass is refused');
+  g.eng.dispatch({ c: 'decide', play: true });
+  // play: three ✕ always count and always lead to the steal
+  g.eng.dispatch({ c: 'reveal', i: 0 });
+  g.eng.dispatch({ c: 'wrong' }); g.eng.dispatch({ c: 'wrong' });
+  assert.strictEqual(r0().strikes, 2);
+  g.eng.dispatch({ c: 'wrong' });
+  assert.strictEqual(r0().phase, 'steal');
+  g.eng.dispatch({ c: 'wrong' });                        // steal fails
+  assert.strictEqual(r0().phase, 'done');
+  assert.strictEqual(r0().winner, 0);
+  assert.strictEqual(g.eng.dispatch({ c: 'wrong' }), false, '✕ after the round is refused');
+  assert.ok(g.eng.dispatch({ c: 'revealAll' }), 'reveal-all works once the round is over');
+  assert.ok(r0().answers.every(a => a.shown));
+});
+
+test('face-off: both miss twice → misses counted, still back to buzz', () => {
+  const g = newGame();
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  for (let k = 0; k < 2; k++) { g.eng.dispatch({ c: 'buzz', team: k }); g.eng.dispatch({ c: 'wrong' }); g.eng.dispatch({ c: 'wrong' }); }
+  const fo = g.s().round.faceoff;
+  assert.strictEqual(fo.step, 'buzz');
+  assert.strictEqual(fo.misses, 2);
+  assert.strictEqual(g.eng.dispatch({ c: 'reveal', i: 0 }), false);
+});
+
 test('player buzzer only counts the first press', () => {
   const g = newGame();
   g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
