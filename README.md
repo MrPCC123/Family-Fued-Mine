@@ -16,8 +16,8 @@ Palestine and Jordan, and works anywhere.
   resets and come along if you copy the folder to another laptop
 - **Phone buzzers** (optional): players buzz in at the face-off from their phones
 - **Lightning Round** bonus finale with a timer
-- **Family rivalry:** the lobby shows the last result and wins per team, and
-  the winner screen shows a round-by-round summary
+- **Family rivalry:** team emblems, the lobby shows the last result and wins
+  per team, and the winner screen shows a round-by-round summary
 - **Host tools:** one-tap presets (Quick, Classic, Long, Kids), choose a specific
   question (search by question or answer), and an optional 10s or 20s countdown
   on the TV for steals and face-offs

@@ -390,6 +390,20 @@ test('board countdown clock runs, expires and stops at round end', () => {
   assert.ok(!g.s().clock.running, 'clock stops when the round is won');
 });
 
+test('a running countdown is cleared when the stage changes (face-off → play → steal)', () => {
+  const g = newGame();
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  g.eng.dispatch({ c: 'clock', act: 'start', sec: 10 });
+  g.eng.dispatch({ c: 'buzz', team: 0 }); g.eng.dispatch({ c: 'reveal', i: 0 });
+  assert.ok(g.s().clock && g.s().clock.running, 'still running during the face-off');
+  g.eng.dispatch({ c: 'decide', play: true });
+  assert.strictEqual(g.s().clock, null, 'cleared when play starts');
+  g.eng.dispatch({ c: 'clock', act: 'start', sec: 20 });
+  ['wrong', 'wrong', 'wrong'].forEach(c => g.eng.dispatch({ c }));
+  assert.strictEqual(g.s().round.phase, 'steal');
+  assert.strictEqual(g.s().clock, null, 'cleared when the steal starts');
+});
+
 test('presets produce valid settings', () => {
   const g = newGame();
   Object.values(g.ctx.SSEngine.PRESETS).forEach(p => {

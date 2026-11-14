@@ -617,6 +617,7 @@
       if (s.screen !== 'board' || !r || r.phase !== 'faceoff' || r.faceoff.step !== 'decide') return false;
       const team = c.play ? r.faceoff.winner : 1 - r.faceoff.winner;
       r.control = team; r.phase = 'play'; r.strikes = 0;
+      s.clock = null;                                   // a face-off timer never carries over
       ctx.fx.push({ k: 'control', team: team, passed: !c.play });
       if (r.answers.every(a => a.shown)) awardRound(s, team, ctx.fx, 'clear');
     },
@@ -672,7 +673,7 @@
         case 'play':
           r.strikes = Math.min(3, r.strikes + 1);
           fx.push({ k: 'strike', n: r.strikes });
-          if (r.strikes >= 3) { r.phase = 'steal'; fx.push({ k: 'steal', team: 1 - r.control }); }
+          if (r.strikes >= 3) { r.phase = 'steal'; s.clock = null; fx.push({ k: 'steal', team: 1 - r.control }); }
           break;
         case 'steal':
           fx.push({ k: 'x', n: 1 });

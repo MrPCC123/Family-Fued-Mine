@@ -3,6 +3,21 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [2.1.0] — 2026-11-14
+
+### Added
+- **Team emblems:** pick an emoji badge per team (🦅 🫒 🐪 🌴 🦁 …). It shows
+  on the lobby, the score cards, the phone and the winner screen.
+- `tools/review-questions.js`: flags near-duplicate questions, give-away
+  answers and long answers for review.
+
+### Improved
+- A running countdown now resets when the stage changes (face-off → play →
+  steal), so the host can start a fresh steal timer.
+- More overlap groups from the automated review (Jordan sights vs "Jordan is
+  famous for", hospital vs home visits, sky vs space, boy vs girl names…).
+- 28 engine tests.
+
 ## [2.0.0] — 2026-11-14
 
 Round 2: fixing, expanding and upgrading.
