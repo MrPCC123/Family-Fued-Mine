@@ -27,7 +27,7 @@ const crypto = require('crypto');
 const { exec, spawn } = require('child_process');
 
 const APP_DIR = path.join(__dirname, 'app');
-const DATA_DIR = path.join(__dirname, '.runtime');
+const DATA_DIR = process.env.SS_DATA_DIR || path.join(__dirname, '.runtime');   // override for tests
 const args = process.argv.slice(2);
 const argVal = (name, def) => {
   const i = args.indexOf(name);

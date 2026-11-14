@@ -3,7 +3,7 @@
   "private": true,
   "description": "Developer tooling for Survey Showdown (tests & validators). Not needed to play.",
   "scripts": {
-    "test": "node test-qr.js && node validate-questions.js && node test-engine.js"
+    "test": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js"
   },
   "devDependencies": {
     "jsqr": "1.4.0"
