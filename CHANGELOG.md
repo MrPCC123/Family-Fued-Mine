@@ -3,6 +3,27 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [1.2.0] — 2026-11-14
+
+### Added
+- START GAME opens the board as a clean **app window** (Chrome/Edge, no tabs
+  or address bar) with **sound on from the start**. No click needed.
+- Family questions are saved to a file in the game folder
+  (`.runtime/custom-questions.json`), so they survive browser resets and
+  copying the folder.
+- 16 new Lightning Round questions (82 total) plus gap fixes (Tuesday,
+  White, Pineapple, Soft drinks, Tabbouleh/Kebab).
+- Lobby shows the game settings, round intros show the score, and a chime
+  plays when the host connects.
+
+### Fixed
+- Delayed banners (face-off won, round won, steal) can no longer pop up on
+  the wrong screen when the host taps quickly.
+- Launching START GAME twice reopens the running game instead of starting a
+  second server with a separate game.
+- The board resyncs phones when its window is shown again after being
+  minimised.
+
 ## [1.1.0] — 2026-11-14
 
 ### Added

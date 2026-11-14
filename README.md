@@ -30,8 +30,9 @@ Palestine and Jordan, and works anywhere.
 2. **Connect the laptop to the TV** with HDMI. On the laptop, press
    **Windows + P** and choose:
    - **Duplicate**: simplest, the TV shows the same as the laptop.
-   - **Extend**: drag the browser window onto the TV. The laptop screen stays
-     free, which is useful if someone hosts from the laptop.
+   - **Extend**: move the board window onto the TV (drag it, or press
+     **Windows + Shift + →**). The laptop screen stays free, which is useful if
+     someone hosts from the laptop.
 3. Press **F** for fullscreen. (If the board opened in a normal browser tab,
    click it once first so the sound can play.)
 4. **The host scans the QR code** with their phone camera. The phone must be on
