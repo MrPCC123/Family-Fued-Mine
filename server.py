@@ -305,6 +305,33 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
 
+def open_board(url):
+    """Open the board as a clean Chrome/Edge app window with sound allowed; else the default browser."""
+    if os.name == "nt" and "--plain" not in sys.argv:
+        import subprocess
+        pf = os.environ.get("ProgramFiles", r"C:\Program Files")
+        pf86 = os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")
+        local = os.environ.get("LOCALAPPDATA", "")
+        candidates = [
+            os.path.join(pf, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(pf86, "Google", "Chrome", "Application", "chrome.exe"),
+            os.path.join(local, "Google", "Chrome", "Application", "chrome.exe") if local else "",
+            os.path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"),
+            os.path.join(pf, "Microsoft", "Edge", "Application", "msedge.exe"),
+        ]
+        exe = next((c for c in candidates if c and os.path.isfile(c)), None)
+        if exe:
+            try:
+                subprocess.Popen([exe, "--app=" + url, "--autoplay-policy=no-user-gesture-required",
+                                  "--user-data-dir=" + os.path.join(DATA_DIR, "browser-profile"),
+                                  "--no-first-run", "--no-default-browser-check", "--window-size=1600,900"],
+                                 stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                return
+            except OSError:
+                pass
+    webbrowser.open(url)
+
+
 def already_running(port):
     """True if a Survey Showdown server already answers on this port."""
     import urllib.request
@@ -321,7 +348,7 @@ def main():
         print("\n  Survey Showdown is already running (another window) - opening the board.")
         print("  You can close this window.\n")
         if "--open" in sys.argv:
-            webbrowser.open(f"http://localhost:{port}/")
+            open_board(f"http://localhost:{port}/")
         time.sleep(3)
         return
     httpd = None
@@ -360,7 +387,7 @@ def main():
 
     threading.Thread(target=cleanup, daemon=True).start()
     if "--open" in sys.argv:
-        threading.Timer(0.6, lambda: webbrowser.open(f"http://localhost:{port}/")).start()
+        threading.Timer(0.6, lambda: open_board(f"http://localhost:{port}/")).start()
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -238,7 +238,24 @@ Write-Host '   If Windows asks about the firewall, click "Allow".'
 Write-Host '   Keep this window open while playing. Close it to stop the game.'
 Write-Host "  $line"
 Write-Host ''
-if ($Open) { Start-Process "http://localhost:$Port/" }
+if ($Open) {
+    # Clean app window with sound allowed (Chrome or Edge); otherwise the default browser
+    $url = "http://localhost:$Port/"
+    $browsers = @(
+        (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
+        (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe'),
+        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
+        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
+    )
+    $exe = $browsers | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
+    if ($exe) {
+        $profileDir = Join-Path $DataDir 'browser-profile'
+        Start-Process -FilePath $exe -ArgumentList @("--app=$url", '--autoplay-policy=no-user-gesture-required', "--user-data-dir=`"$profileDir`"", '--no-first-run', '--no-default-browser-check', '--window-size=1600,900')
+    } else {
+        Start-Process $url
+    }
+}
 
 while ($true) {
     $client = $listener.AcceptTcpClient()

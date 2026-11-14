@@ -1000,6 +1000,17 @@
   firstPaint = false;
   requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('no-anim')));
   if (engine.resumed) later(600, () => toast('Welcome back — your game was resumed', 3200));
+  // The launcher opens the board in an app window where sound is allowed without a click —
+  // if so, skip the "click once" prompt entirely.
+  try { SSSound.unlock(); } catch (e) { /* ignore */ }
+  later(500, () => {
+    if (SSSound.ready && !unlocked) {
+      unlocked = true;
+      $('#unlock').hidden = true;
+      document.body.classList.remove('locked');
+      requestWakeLock();
+    }
+  });
   loadInfo();
   setInterval(() => engine.tick(), 200);
   setInterval(renderPresence, 5000);

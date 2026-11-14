@@ -24,14 +24,16 @@ Palestine and Jordan, and works anywhere.
 ## Quick start
 
 1. **Double-click `START GAME.bat`.** A black window opens (that's the game
-   server, so keep it open) and the board opens in your browser.
+   server, so keep it open) and the board opens in a clean app window (Chrome
+   or Edge, with sound already on).
    - If Windows asks about the firewall, click **Allow** (private networks).
 2. **Connect the laptop to the TV** with HDMI. On the laptop, press
    **Windows + P** and choose:
    - **Duplicate**: simplest, the TV shows the same as the laptop.
    - **Extend**: drag the browser window onto the TV. The laptop screen stays
      free, which is useful if someone hosts from the laptop.
-3. Click the board once (this turns on sound) and press **F** for fullscreen.
+3. Press **F** for fullscreen. (If the board opened in a normal browser tab,
+   click it once first so the sound can play.)
 4. **The host scans the QR code** with their phone camera. The phone must be on
    the **same Wi-Fi** as the laptop.
 5. On the phone: set the team names, rounds and topics, then **Start the game**.
@@ -137,6 +139,9 @@ tools/              tests & validators (dev only)
   `GET /api/poll?role=&k=&since=`, `POST /api/send?role=&k=`. Roles are
   `display`, `host` and `buzzer`. The host key is in `.runtime/host-key.txt` and
   is part of the QR code.
+- **Launcher:** the servers open the board with Chrome/Edge `--app` mode and
+  `--autoplay-policy=no-user-gesture-required` in a profile at
+  `.runtime/browser-profile` (pass `--plain` to use the default browser instead).
 - **Board layout:** a fixed 1920×1080 stage scaled with `transform`. Answer and
   question text auto-shrink to fit their boxes.
 - **Questions:** edit `app/js/questions.js` (and add an Arabic line in
