@@ -14,6 +14,7 @@ const server = spawn(process.execPath, [path.join(__dirname, '..', 'server.js'),
   env: Object.assign({}, process.env, { SS_DATA_DIR: DATA }), stdio: ['ignore', 'pipe', 'pipe']
 });
 let port = PORT;
+process.on('exit', () => { try { server.kill(); } catch (e) { /* already gone */ } });
 server.stdout.on('data', d => { const m = /localhost:(\d+)/.exec(String(d)); if (m) port = Number(m[1]); });
 
 const req = (method, p, body) => new Promise((resolve, reject) => {
