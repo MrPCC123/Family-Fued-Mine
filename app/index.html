@@ -62,6 +62,7 @@
       <div class="brand-word2 gold-text">SHOWDOWN</div>
       <div class="lobby-teams"><div class="lt" id="lobbyTeam0">Falcons</div><div class="vs">VS</div><div class="lt" id="lobbyTeam1">Olives</div></div>
       <div class="lobby-sum" id="lobbySum"></div>
+      <div class="lobby-hof" id="lobbyHof" hidden></div>
       <div class="lobby-hint" id="lobbyHint"></div>
     </div>
     <div class="lobby-right">
@@ -94,7 +95,9 @@
       <div class="team-card" id="team0"><div class="tc-tag">PLAYING</div><div class="tc-name"></div><div class="tc-score">0</div></div>
       <div class="b-center">
         <div class="b-round" id="bRound">ROUND 1</div>
-        <div class="bank" id="bank"><div class="bank-val gold-text" id="bankVal">0</div></div>
+        <div class="bank" id="bank"><div class="bank-val gold-text" id="bankVal">0</div>
+          <div class="clock" id="clock" hidden><svg viewBox="0 0 100 100"><circle class="ctrack" cx="50" cy="50" r="44"/><circle class="cprog" id="clockProg" cx="50" cy="50" r="44"/></svg><span id="clockNum">10</span></div>
+        </div>
         <div class="strikes" id="strikes"><span></span><span></span><span></span></div>
       </div>
       <div class="team-card" id="team1"><div class="tc-tag">PLAYING</div><div class="tc-name"></div><div class="tc-score">0</div></div>
@@ -142,6 +145,8 @@
       <div class="fin-name gold-text" id="finName"></div>
       <div class="fin-scores" id="finScores"></div>
       <div class="fin-ln" id="finLn"></div>
+      <div class="fin-rounds" id="finRounds"></div>
+      <div class="fin-record" id="finRecord"></div>
     </div>
   </section>
 

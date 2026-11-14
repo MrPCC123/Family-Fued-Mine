@@ -162,7 +162,7 @@
       bQueued = false;
       link.send('state', {
         state: engine.state,
-        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), rules: $('#rulesWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0, boards: netStatus.display || 1 }
+        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), rules: $('#rulesWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0, boards: netStatus.display || 1, record: gameRecord().table }
       });
     });
   }
@@ -338,6 +338,7 @@
       (st.lightning ? '<span>⚡ Lightning Round · goal <b>' + st.target + '</b></span>' : '') +
       (st.phoneBuzzers ? '<span>📲 phone buzzers</span>' : '');
     renderPresence();
+    renderHof();
   }
 
   const bootAt = Date.now();
@@ -421,6 +422,7 @@
     tween(bankEl, bankShown, { instant: firstPaint || !pr });
     if (pr && bankShown > (bankBefore || 0)) { const b = $('#bank'); b.classList.remove('bump'); void b.offsetWidth; b.classList.add('bump'); }
     $$('#strikes span').forEach((el, i) => el.classList.toggle('on', i < r.strikes));
+    renderClock(s);
 
     // question
     const qText = $('#qText'), qAr = $('#qAr'), qCard = $('#qCard');
@@ -439,6 +441,44 @@
     renderTiles(r, fx);
     renderPhase(s);
     renderRoundDots(s);
+  }
+
+  const CRING = 2 * Math.PI * 44;
+  $('#clockProg').style.strokeDasharray = CRING;
+  function renderClock(s) {
+    const c = s.clock, el = $('#clock');
+    const show = !!(c && (c.running || c.left === 0) && s.round && s.round.phase !== 'done');
+    el.hidden = !show;
+    if (!show) { el.classList.remove('done', 'low'); return; }
+    $('#clockNum').textContent = c.left;
+    $('#clockProg').style.strokeDashoffset = CRING * (1 - (c.dur ? c.left / c.dur : 0));
+    el.classList.toggle('low', c.left <= 3 && c.left > 0);
+    el.classList.toggle('done', c.left === 0);
+  }
+
+  /* ---------------- family record (finished games) ---------------- */
+  function gameRecord() {
+    const games = engine.games;
+    const wins = {};
+    games.forEach(g => {
+      if (g.winner == null || !g.teams) return;
+      const name = g.teams[g.winner];
+      const key = String(name).toLowerCase();
+      wins[key] = wins[key] || { name: name, n: 0 };
+      wins[key].n++;
+    });
+    const table = Object.values(wins).sort((a, b) => b.n - a.n).slice(0, 3);
+    return { games: games, last: games[games.length - 1] || null, table: table };
+  }
+  function renderHof() {
+    const el = $('#lobbyHof');
+    const rec = gameRecord();
+    if (!rec.last) { el.hidden = true; return; }
+    const g = rec.last;
+    const w = g.teams[g.winner], l = g.teams[1 - g.winner];
+    el.hidden = false;
+    el.innerHTML = '🏆 <span>Last game: <b>' + esc(w) + '</b> beat ' + esc(l) + ' ' + g.scores[g.winner] + '–' + g.scores[1 - g.winner] + '</span>' +
+      (rec.table.length ? '<span>· Wins: ' + rec.table.map(t => esc(t.name) + ' <b>' + t.n + '</b>').join(' · ') + '</span>' : '');
   }
 
   function phaseInfo(s) {
@@ -595,6 +635,14 @@
         ? '⚡ Won the Lightning Round with ' + total + ' points!'
         : '⚡ Lightning Round: ' + total + ' points — so close!';
     } else fl.hidden = true;
+    const log = s.log || [];
+    $('#finRounds').innerHTML = log.map(x =>
+      '<span>' + (x.tiebreak ? 'Tiebreak' : 'R' + x.no) + '<b>' + esc(s.teams[x.winner].name) + '</b><i>+' + x.pts + '</i>' + (x.why === 'steal' ? ' 💥' : '') + '</span>').join('');
+    const rec = gameRecord();
+    const me = rec.table.find(t => t.name.toLowerCase() === String(s.teams[w].name).toLowerCase());
+    $('#finRecord').innerHTML = me && rec.games.length > 1
+      ? esc(s.teams[w].name) + ' have now won <b>' + me.n + '</b> game' + (me.n === 1 ? '' : 's') + ' on this laptop'
+      : '';
   }
 
   /* ================================================================== */
@@ -702,6 +750,7 @@
         case 'timerStart': SSSound.play('timerStart'); break;
         case 'tick': SSSound.play('tick', f.left); break;
         case 'timeUp': SSSound.play('timeUp'); toast('⏱ Time\'s up!'); break;
+        case 'clockUp': SSSound.play('timeUp'); toast('⏱ Time\'s up!'); break;
         case 'lnDup': SSSound.play('dup'); banner('ALREADY SAID', 'Try again!', 'Player 1 gave that answer', { red: true, dur: 1.6 }); break;
         case 'lnAllIn': toast('All five answered!'); break;
         case 'lnP1Done': laterIf(1300, null, () => toast('Player 1 scored ' + f.total + ' — Player 2, your turn next!', 3500)); break;

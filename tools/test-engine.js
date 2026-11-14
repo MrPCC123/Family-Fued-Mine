@@ -344,6 +344,61 @@ test('adding the first custom question switches its topic on', () => {
   assert.ok(g.s().settings.cats.indexOf('custom') >= 0);
 });
 
+test('round log records every round result', () => {
+  const g = newGame({ rounds: 2, lightning: false, scoring: 'flat' });
+  g.eng.dispatch({ c: 'start' });
+  for (let r = 0; r < 2; r++) {
+    g.eng.dispatch({ c: 'show' }); g.eng.dispatch({ c: 'buzz', team: r }); g.eng.dispatch({ c: 'reveal', i: 0 });
+    g.eng.dispatch({ c: 'award', team: r }); g.eng.dispatch({ c: 'next' });
+  }
+  const log = g.s().log;
+  assert.strictEqual(log.length, 2);
+  assert.deepStrictEqual(Array.from(log, x => x.winner), [0, 1]);
+  assert.ok(log.every(x => x.pts > 0 && x.q));
+});
+
+test('finished games are recorded once (undo + redo does not duplicate)', () => {
+  const g = newGame({ rounds: 1, lightning: false });
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  g.eng.dispatch({ c: 'buzz', team: 1 }); g.eng.dispatch({ c: 'reveal', i: 0 });
+  g.eng.dispatch({ c: 'award', team: 1 });
+  g.eng.dispatch({ c: 'next' });
+  assert.strictEqual(g.s().screen, 'final');
+  assert.strictEqual(g.eng.games.length, 1);
+  assert.strictEqual(g.eng.games[0].winner, 1);
+  g.eng.dispatch({ c: 'undo' });
+  g.eng.dispatch({ c: 'next' });
+  assert.strictEqual(g.eng.games.length, 1, 'still one record');
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' }); g.eng.dispatch({ c: 'buzz', team: 0 }); g.eng.dispatch({ c: 'reveal', i: 0 });
+  g.eng.dispatch({ c: 'award', team: 0 }); g.eng.dispatch({ c: 'next' });
+  assert.strictEqual(g.eng.games.length, 2, 'second game recorded');
+});
+
+test('board countdown clock runs, expires and stops at round end', () => {
+  const g = newGame();
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  g.eng.dispatch({ c: 'clock', act: 'start', sec: 10 });
+  assert.ok(g.s().clock.running);
+  assert.strictEqual(g.s().clock.left, 10);
+  g.s().clock.endsAt = Date.now() - 1;
+  g.eng.tick();
+  assert.strictEqual(g.s().clock.left, 0);
+  assert.ok(!g.s().clock.running);
+  assert.ok(g.fx.some(f => f.k === 'clockUp'));
+  g.eng.dispatch({ c: 'clock', act: 'start', sec: 15 });
+  g.eng.dispatch({ c: 'buzz', team: 0 }); g.eng.dispatch({ c: 'reveal', i: 0 }); g.eng.dispatch({ c: 'award', team: 0 });
+  assert.ok(!g.s().clock.running, 'clock stops when the round is won');
+});
+
+test('presets produce valid settings', () => {
+  const g = newGame();
+  Object.values(g.ctx.SSEngine.PRESETS).forEach(p => {
+    g.eng.dispatch({ c: 'settings', settings: p.settings });
+    const st = g.s().settings;
+    Object.keys(p.settings).forEach(k => assert.deepStrictEqual(st[k], p.settings[k], k));
+  });
+});
+
 test('settings are sanitised', () => {
   const g = newGame({ rounds: 99, teams: ['   ', 'A very very long team name that goes on'], cats: ['nope'], volume: 7 });
   const st = g.s().settings;

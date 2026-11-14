@@ -13,7 +13,8 @@
     hist: 'ss.v1.history',
     used: 'ss.v1.used',
     settings: 'ss.v1.settings',
-    custom: 'ss.v1.custom'
+    custom: 'ss.v1.custom',
+    games: 'ss.v1.games'
   };
 
   const CATEGORIES = [
@@ -143,6 +144,7 @@
         this.s = saved;
         this.s.settings = sanitizeSettings(Object.assign({}, settings, saved.settings));
         if (this.s.ln && this.s.ln.timer) this.s.ln.timer.running = false;   // never resume a running clock
+        this.s.clock = null;
         this.resumed = saved.screen !== 'lobby';
       } else {
         this.s = freshState(settings);
@@ -167,6 +169,26 @@
       this.persist();
       this.onChange(this.s, opts && opts.quiet ? [] : [{ k: 'custom', n: this.custom.length }], this.s);
     }
+
+    /* ---------- finished-games history (family rivalry) ---------- */
+    get games() { return load(LS.games, []); }
+    setGames(list) { save(LS.games, Array.isArray(list) ? list.slice(-60) : []); }
+    recordGame() {
+      const s = this.s;
+      if (!s.startedAt) return;
+      const list = this.games.filter(g => g.id !== s.startedAt);   // undo + redo never duplicates
+      list.push({
+        id: s.startedAt,
+        at: Date.now(),
+        teams: s.teams.map(t => t.name),
+        scores: s.teams.map(t => t.score),
+        winner: s.winner,
+        rounds: (s.log || []).length,
+        ln: s.ln && s.ln.done ? { won: !!s.ln.won, total: lnTotal(s.ln) } : null
+      });
+      this.setGames(list);
+    }
+    clearGames() { this.setGames([]); }
 
     get state() { return this.s; }
     get canUndo() { return this.history.length; }
@@ -312,6 +334,7 @@
       // keep the current settings (sound etc.) — undo is about the game, not preferences
       restored.settings = prev.settings;
       if (restored.ln && restored.ln.timer) restored.ln.timer.running = false;
+      restored.clock = null;
       this.s = restored;
       this.persist();
       this.onChange(this.s, [{ k: 'undo' }], prev);
@@ -320,6 +343,7 @@
 
     /** Called ~5×/second by the board to run the Lightning Round clock. */
     tick() {
+      this.tickClock();
       const ln = this.s.ln;
       if (!ln || !ln.timer || !ln.timer.running || this.s.screen !== 'lightning') return;
       const left = Math.max(0, Math.ceil((ln.timer.endsAt - Date.now()) / 1000));
@@ -338,6 +362,22 @@
       this.onChange(this.s, fx, prev);
     }
 
+    /** Optional countdown the host can start on the board (steal / thinking time). */
+    tickClock() {
+      const c = this.s.clock;
+      if (!c || !c.running) return;
+      const left = Math.max(0, Math.ceil((c.endsAt - Date.now()) / 1000));
+      if (left === c.left) return;
+      const prev = clone(this.s);
+      c.left = left;
+      const fx = [];
+      if (left > 0 && left <= 3) fx.push({ k: 'tick', left: left });
+      if (left === 0) { c.running = false; fx.push({ k: 'clockUp' }); }
+      this.s.rev++;
+      save(LS.state, this.s);
+      this.onChange(this.s, fx, prev);
+    }
+
     /** Replace the whole saved game (used by "reset everything"). */
     hardReset() {
       const settings = this.s.settings;
@@ -349,7 +389,7 @@
   }
 
   // commands that should not create an undo step
-  const NO_HISTORY = new Set(['settings', 'lnTimer', 'lnDup', 'lnHide', 'ping']);
+  const NO_HISTORY = new Set(['settings', 'lnTimer', 'lnDup', 'lnHide', 'ping', 'clock']);
 
   /* ======================================================================= */
   /* helpers                                                                 */
@@ -381,6 +421,7 @@
 
   function advance(eng, s, fx) {
     const total = s.settings.rounds + (s.extra || 0);
+    s.clock = null;
     if (!s.endNow && s.roundNo < total) {
       s.roundNo++;
       s.round = makeRound(eng, s, {});
@@ -405,6 +446,7 @@
     } else {
       s.screen = 'final';
       fx.push({ k: 'final' });
+      eng.recordGame();
     }
   }
 
@@ -441,6 +483,9 @@
     r.why = why;
     s.teams[team].score += r.awarded;
     r.phase = 'done';
+    if (s.clock) s.clock.running = false;
+    s.log = (s.log || []).filter(x => x.no !== r.no);
+    s.log.push({ no: r.no, q: r.q, winner: team, pts: r.awarded, why: why, mult: r.mult, tiebreak: !!r.tiebreak });
     fx.push({ k: 'roundWin', team: team, pts: r.awarded, why: why });
   }
 
@@ -501,6 +546,8 @@
       s.teams = s.settings.teams.map(n => ({ name: n, score: 0 }));
       s.roundNo = 0; s.extra = 0; s.gameQ = []; s.round = null; s.ln = null; s.winner = null;
       s.endNow = false;
+      s.log = [];
+      s.clock = null;
       s.startedAt = Date.now();
       advance(ctx.eng, s, ctx.fx);
     },
@@ -508,6 +555,7 @@
     lobby(s) {
       s.screen = 'lobby';
       s.round = null; s.ln = null; s.winner = null; s.roundNo = 0; s.extra = 0; s.gameQ = []; s.endNow = false;
+      s.log = []; s.clock = null;
       s.teams = s.settings.teams.map(n => ({ name: n, score: 0 }));
     },
 
@@ -530,6 +578,7 @@
           if (!s.ln || !s.ln.done) return false;
           s.screen = 'final';
           ctx.fx.push({ k: 'final' });
+          ctx.eng.recordGame();
           return;
         default: return false;
       }
@@ -674,6 +723,19 @@
       nr.mult = r.mult;
       s.round = nr;
       ctx.fx.push({ k: 'swap' });
+    },
+
+    /** Board countdown: {act:'start', sec} | {act:'stop'} */
+    clock(s, c, ctx) {
+      if (s.screen !== 'board' || !s.round || s.round.phase === 'done') return false;
+      if (c.act === 'stop') {
+        if (!s.clock || !s.clock.running) return false;
+        s.clock = null;
+        return;
+      }
+      const sec = clamp(parseInt(c.sec, 10) || 10, 3, 60);
+      s.clock = { dur: sec, left: sec, running: true, endsAt: Date.now() + sec * 1000 };
+      ctx.fx.push({ k: 'timerStart' });
     },
 
     /* ----- Lightning Round ----- */
@@ -832,6 +894,13 @@
     }
   };
 
+  // One-tap setups for the host's setup screen
+  Engine.PRESETS = {
+    quick: { label: 'Quick', sub: '3 rounds · ~15 min', settings: { rounds: 3, scoring: 'classic', lightning: true } },
+    classic: { label: 'Classic', sub: '4 rounds · ~25 min', settings: { rounds: 4, scoring: 'classic', lightning: true } },
+    long: { label: 'Long', sub: '6 rounds · ~40 min', settings: { rounds: 6, scoring: 'classic', lightning: true } },
+    kids: { label: 'Kids', sub: 'Easy topics', settings: { rounds: 4, scoring: 'flat', lightning: true, target: 150, times: [25, 30], cats: ['kids', 'world', 'food', 'home', 'custom'] } }
+  };
   Engine.CATEGORIES = CATEGORIES;
   Engine.DEFAULTS = DEFAULTS;
   Engine.sanitizeSettings = sanitizeSettings;

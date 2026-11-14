@@ -18,7 +18,7 @@
   let META = {};
   let net = { online: false, display: 0, denied: false };
   let lastStateAt = 0;
-  const ui = { sheet: null, preview: false, lnText: {}, howto: false, cedit: null, cform: blankForm() };
+  const ui = { sheet: null, preview: false, lnText: {}, howto: false, cedit: null, cform: blankForm(), pickQ: '', pickCat: 'all' };
   function blankForm() { return { q: '', a: Array.from({ length: 8 }, () => ['', '']) }; }
   const isLocal = !/^https?:$/.test(location.protocol) || SSParams.get('local') === '1';
 
@@ -49,9 +49,11 @@
   function stateSig(st, meta) {
     const copy = Object.assign({}, st, { rev: 0 });
     if (st.ln) copy.ln = Object.assign({}, st.ln, { timer: Object.assign({}, st.ln.timer, { left: 0, endsAt: 0 }) });
+    if (st.clock) copy.clock = Object.assign({}, st.clock, { left: 0, endsAt: 0 });
     return JSON.stringify(copy) + '|' + JSON.stringify(meta || {});
   }
   function updateClock() {
+    if (S && S.clock) document.querySelectorAll('.clockrow .clk').forEach(el => { el.textContent = '⏱ ' + S.clock.left + 's'; });
     if (!S || !S.ln) return;
     const t = S.ln.timer;
     document.querySelectorAll('.ln-clock').forEach(el => {
@@ -198,6 +200,9 @@
         '<div class="card">' +
         '<div class="eyebrow">Game setup</div><h2>You\'re the host! 🎤</h2>' +
         '<p>Set things up, then press Start. The TV shows the board — you see all the answers here.</p>' +
+        '<div class="field"><div class="lbl">Quick setup</div><div class="presets">' +
+        Object.keys(SSEngine.PRESETS).map(k => { const p = SSEngine.PRESETS[k]; return '<button class="preset' + (presetOn(p) ? ' on' : '') + '" data-preset="' + k + '"><b>' + esc(p.label) + '</b><span>' + esc(p.sub) + '</span></button>'; }).join('') +
+        '</div></div>' +
         '<div class="grid2 mt2">' +
         '<div class="field" style="margin:0"><label for="t0">Team 1</label><input class="inp" id="t0" maxlength="22" value="' + esc(st.teams[0]) + '" autocomplete="off"></div>' +
         '<div class="field" style="margin:0"><label for="t1">Team 2</label><input class="inp" id="t1" maxlength="22" value="' + esc(st.teams[1]) + '" autocomplete="off"></div>' +
@@ -223,7 +228,8 @@
         '<div class="t">Get one player from each team ready</div>' +
         '<div class="d">When they\'re at the "buzzers", show the question on the TV and read it out.</div></div>' +
         questionCard(r, true) +
-        '<div class="grid2 mt">' + btn('↻ Swap question', 'data-c="swap"') + btn(ui.preview ? 'Hide answers' : 'Peek at answers', 'data-ui="preview"') + '</div>' +
+        '<div class="grid2 mt">' + btn('↻ Swap question', 'data-c="swap"') + btn('📋 Choose one', 'data-ui="picker"') + '</div>' +
+        '<div class="mt">' + btn(ui.preview ? 'Hide answers' : 'Peek at answers', 'data-ui="preview"', 'sm') + '</div>' +
         (ui.preview ? answerList(r, true) : '');
     },
 
@@ -242,7 +248,10 @@
         ln = '<p class="mt">' + (S.ln.won ? '⚡ Won the Lightning Round with <b>' + tot + '</b> points!' : '⚡ Lightning Round: ' + tot + ' points — so close!') + '</p>';
       }
       return '<div class="card final-card"><div class="trophy">🏆</div><div class="eyebrow mt">Winners</div><div class="w">' + T(w) + '</div>' +
-        '<p class="mt">' + T(0) + ' <b>' + S.teams[0].score + '</b> &nbsp;·&nbsp; ' + T(1) + ' <b>' + S.teams[1].score + '</b></p>' + ln + '</div>' +
+        '<p class="mt">' + T(0) + ' <b>' + S.teams[0].score + '</b> &nbsp;·&nbsp; ' + T(1) + ' <b>' + S.teams[1].score + '</b></p>' + ln +
+        ((S.log || []).length ? '<div class="rlog">' + S.log.map(x => '<span>' + (x.tiebreak ? 'Tiebreak' : 'R' + x.no) + ' · <b>' + T(x.winner) + '</b> +' + x.pts + (x.why === 'steal' ? ' 💥' : '') + '</span>').join('') + '</div>' : '') +
+        ((META.record || []).length ? '<p class="mt">🏆 Wins on this laptop: ' + META.record.map(t => esc(t.name) + ' <b>' + t.n + '</b>').join(' · ') + '</p>' : '') +
+        '</div>' +
         '<div class="mt2">' + btn('↻ Play again — same teams', 'data-c="start"', 'gold big') + '</div>' +
         '<div class="mt">' + btn('⌂ Back to setup', 'data-c="lobby"') + '</div>';
     }
@@ -260,7 +269,7 @@
     switch (r.phase) {
       case 'faceoff':
         if (fo.step === 'buzz') {
-          return '<div class="phase"><div class="t">⚡ Face-off — who buzzed first?</div>' +
+          return '<div class="phase"><div class="t">⚡ Face-off — who buzzed first?</div>' + clockRow(r) +
             '<div class="d">Tap the team whose player answered first' + (S.settings.phoneBuzzers ? ' — or let them buzz in on their phones' : (S.settings.keyBuzzers ? ' (or they can hit Left/Right Shift on the laptop)' : '')) + '.</div>' +
             '<div class="row">' + btn(T(0), 'data-c="buzz" data-team="0"', 'blue big') + btn(T(1), 'data-c="buzz" data-team="1"', 'blue big') + '</div></div>';
         }
@@ -280,17 +289,51 @@
       case 'play': {
         const pips = '<span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < r.strikes ? 'on' : '') + '">✕</i>').join('') + '</span>';
         return '<div class="phase blue"><div class="t">▶ Playing: ' + T(r.control) + ' ' + pips + '</div>' +
-          '<div class="d">Go down the line — tap each answer they find. Wrong answer? Tap ✕. Three strikes and ' + T(1 - r.control) + ' can steal.</div></div>';
+          '<div class="d">Go down the line — tap each answer they find. Wrong answer? Tap ✕. Three strikes and ' + T(1 - r.control) + ' can steal.</div>' + clockRow(r) + '</div>';
       }
       case 'steal':
         return '<div class="phase red"><div class="t">🎯 Steal! One guess for ' + T(1 - r.control) + '</div>' +
-          '<div class="d">They can talk it over. If their answer is on the board, tap it — they steal ' + (r.bank * r.mult) + ' points. If not, tap ✕ and the points stay with ' + T(r.control) + '.</div></div>';
+          '<div class="d">They can talk it over. If their answer is on the board, tap it — they steal ' + (r.bank * r.mult) + ' points. If not, tap ✕ and the points stay with ' + T(r.control) + '.</div>' + clockRow(r) + '</div>';
       case 'done':
         return '<div class="phase green"><div class="t">' + (r.why === 'steal' ? '💥 Stolen! +' : '🎉 +') + r.awarded + ' points for ' + T(r.winner) + '</div>' +
           '<div class="d">Tap any hidden answer to show it on the TV (no points). Then continue.</div>' +
           (r.answers.some(a => !a.shown) ? '<div class="row">' + btn('Reveal all remaining', 'data-c="revealAll"', 'sm') + '</div>' : '') + '</div>';
       default: return '';
     }
+  }
+
+  function clockRow(r) {
+    if (r.phase === 'done') return '';
+    const c = S.clock;
+    if (c && c.running) return '<div class="row clockrow"><span class="clk">⏱ ' + c.left + 's</span>' + btn('Stop timer', 'data-c="clock" data-act="stop"', 'sm') + '</div>';
+    return '<div class="row clockrow">' + btn('⏱ 10s timer', 'data-c="clock" data-act="start" data-sec="10"', 'sm') + btn('⏱ 20s timer', 'data-c="clock" data-act="start" data-sec="20"', 'sm') + '</div>';
+  }
+
+  function presetOn(p) {
+    const st = S.settings;
+    return Object.keys(p.settings).every(k => JSON.stringify(st[k]) === JSON.stringify(p.settings[k]));
+  }
+
+  function pickerSheet() {
+    const st = S.settings;
+    const all = BANK.main.concat(META.custom || []);
+    const cats = CATS.filter(c => c.id !== 'custom' || (META.custom || []).length);
+    const q = ui.pickQ.trim().toLowerCase();
+    let list = all.filter(x => (ui.pickCat === 'all' ? st.cats.indexOf(x.cat) >= 0 : x.cat === ui.pickCat));
+    if (q) list = list.filter(x => x.q.toLowerCase().indexOf(q) >= 0 || x.a.some(a => a[0].toLowerCase().indexOf(q) >= 0));
+    const inGame = new Set(S.gameQ || []);
+    const cur = S.round && S.round.qid;
+    let h = '<div class="sheet-head"><h2>Choose a question</h2><button class="icon-btn" data-ui="close" aria-label="Close">✕</button></div>' +
+      '<input class="inp mt" id="pickSearch" placeholder="Search questions or answers…" value="' + esc(ui.pickQ) + '" autocomplete="off">' +
+      '<div class="seg mt hscroll"><button data-ui="pickcat" data-cat="all" class="' + (ui.pickCat === 'all' ? 'on' : '') + '">My topics</button>' +
+      cats.map(c => '<button data-ui="pickcat" data-cat="' + c.id + '" class="' + (ui.pickCat === c.id ? 'on' : '') + '">' + esc(c.name) + '</button>').join('') + '</div>' +
+      '<p class="note">' + list.length + ' question' + (list.length === 1 ? '' : 's') + (list.length > 80 ? ' — showing the first 80, search to narrow down' : '') + '</p><div class="plist">';
+    list.slice(0, 80).forEach(x => {
+      const used = inGame.has(x.id) && x.id !== cur;
+      h += '<button class="pq' + (x.id === cur ? ' cur' : '') + '" ' + (used || x.id === cur ? 'disabled' : 'data-ui="pick" data-id="' + esc(x.id) + '"') + '>' +
+        '<b>' + esc(x.q) + '</b><span>' + esc(catName(x.cat)) + ' · ' + x.a.length + ' answers' + (x.id === cur ? ' · current' : used ? ' · played this game' : '') + '</span></button>';
+    });
+    return h + '</div>';
   }
 
   function answerList(r, preview) {
@@ -436,12 +479,14 @@
     const el = $('#sheet');
     if (!S) { el.innerHTML = ''; return; }
     if (ui.sheet === 'custom') { el.innerHTML = customSheet(); return; }
+    if (ui.sheet === 'picker') { el.innerHTML = pickerSheet(); return; }
     const st = S.settings;
     const r = S.round;
     const onBoard = S.screen === 'board' && r;
     let h = '<div class="sheet-head"><h2>Host menu</h2><button class="icon-btn" data-ui="close" aria-label="Close">✕</button></div>';
     h += '<div class="grid2 mt">' + btn('↶ Undo', 'data-c="undo"' + (META.canUndo ? '' : ' disabled')) +
-      btn('↻ Swap question', 'data-c="swap"' + ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '' : ' disabled')) + '</div>';
+      btn('↻ Swap question', 'data-c="swap"' + ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '' : ' disabled')) + '</div>' +
+      ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '<div class="mt">' + btn('📋 Choose a specific question', 'data-ui="picker"', 'sm') + '</div>' : '');
     if (onBoard && r.phase !== 'done') {
       h += '<div class="sec"><div class="lbl">Fix the round</div>' +
         '<div class="note" style="margin:0 0 8px">Who is playing this question?</div><div class="grid2">' +
@@ -549,7 +594,7 @@
   /* ------------------------------------------------------------------ */
   /* events                                                             */
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-c],[data-ui],[data-set],[data-tg],[data-cat],[data-ln-none]');
+    const t = e.target.closest('[data-c],[data-ui],[data-set],[data-tg],[data-cat],[data-ln-none],[data-preset]');
     if (!t || t.disabled) return;
     if (t.dataset.ui) {
       switch (t.dataset.ui) {
@@ -558,6 +603,13 @@
         case 'preview': ui.preview = !ui.preview; render(); break;
         case 'howto': ui.howto = !ui.howto; render(); break;
         case 'custom': ui.sheet = 'custom'; renderSheet(); $('#sheetWrap').classList.add('open'); break;
+        case 'picker': ui.sheet = 'picker'; renderSheet(); $('#sheetWrap').classList.add('open'); break;
+        case 'pickcat': ui.pickCat = t.dataset.cat || 'all'; renderSheet(); break;
+        case 'pick':
+          send('swap', { id: t.dataset.id });
+          closeSheet();
+          toast('Question chosen ✓');
+          break;
         case 'csave': case 'cclear': case 'cedit': case 'cdel': customAction(t.dataset.ui, t.dataset.id); break;
       }
       return;
@@ -570,6 +622,7 @@
       return;
     }
     if (t.dataset.tg) { const k = t.dataset.tg; setSettings({ [k]: !S.settings[k] }); return; }
+    if (t.dataset.preset) { const p = SSEngine.PRESETS[t.dataset.preset]; if (p) { setSettings(p.settings); toast(p.label + ' setup ✓'); } return; }
     if (t.dataset.cat) {
       const c = t.dataset.cat;
       const cats = S.settings.cats.indexOf(c) >= 0 ? S.settings.cats.filter(x => x !== c) : S.settings.cats.concat(c);
@@ -612,6 +665,7 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset && t.dataset.lntext !== undefined && S && S.ln) ui.lnText[S.ln.player + '_' + t.dataset.lntext] = t.value;
+    if (t.id === 'pickSearch') { ui.pickQ = t.value; renderSheet(); return; }
     if (t.dataset && t.dataset.cf) {
       const k = t.dataset.cf;
       if (k === 'q') ui.cform.q = t.value;
