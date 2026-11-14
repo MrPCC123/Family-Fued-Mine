@@ -85,7 +85,11 @@
 
   const link = new SSLink('display', {
     onMessage: onMessage,
-    onStatus: st => { netStatus = st; renderPresence(); renderBuzzCount(); },
+    onStatus: st => {
+      const extra = (st.display || 0) > 1 && !((netStatus.display || 0) > 1);
+      netStatus = st; renderPresence(); renderBuzzCount();
+      if (extra) toast('⚠ Another game board is open — please close the extra tab or window', 6000);
+    },
     onConnect: () => broadcast()
   });
 
@@ -113,6 +117,7 @@
       case 'resetQuestions': engine.resetUsed(); toast('Question history cleared — all questions are fresh again'); broadcast(); return;
       case 'customSave': engine.setCustom(cmd.list || []); return;
       case 'buzzQR': toggleBuzzQR(cmd.show); return;
+      case 'rules': toggleRules(cmd.show); return;
       case 'hardReset': engine.hardReset(); return;
       case 'testSound': SSSound.unlock(); SSSound.play(cmd.name || 'reveal'); return;
       case 'fullscreen': toggleFullscreen(); return;
@@ -134,7 +139,7 @@
       bQueued = false;
       link.send('state', {
         state: engine.state,
-        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0 }
+        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), rules: $('#rulesWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0, boards: netStatus.display || 1 }
       });
     });
   }
@@ -616,7 +621,7 @@
             if (f.why === 'steal' || f.pts >= 150) burstConfetti(1800);
           });
           break;
-        case 'intro': SSSound.play('intro'); if ($('#buzzWrap').classList.contains('open')) closeModals(); break;
+        case 'intro': SSSound.play('intro'); if ($('#buzzWrap').classList.contains('open') || $('#rulesWrap').classList.contains('open')) closeModals(); break;
         case 'question': SSSound.play('question'); break;
         case 'swap': SSSound.play('whoosh'); toast('New question'); break;
         case 'custom': toast('✎ Family questions saved (' + f.n + ')'); break;
@@ -688,6 +693,13 @@
     if (which === 'settings') { renderSettings(); $('#settingsWrap').classList.add('open'); }
     if (which === 'help') $('#helpWrap').classList.add('open');
     if (which === 'buzz') { renderBuzzQR(); $('#buzzWrap').classList.add('open'); }
+    if (which === 'rules') $('#rulesWrap').classList.add('open');
+  }
+  function toggleRules(show) {
+    const open = $('#rulesWrap').classList.contains('open');
+    const want = typeof show === 'boolean' ? show : !open;
+    if (want) openModal('rules'); else $('#rulesWrap').classList.remove('open');
+    broadcast();
   }
   function buzzUrl() { const u = hostUrl(); return u ? u.replace('/host?', '/buzz?') : ''; }
   function renderBuzzQR() {
@@ -796,6 +808,7 @@
   });
   $('#helpWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'helpWrap') closeModals(); });
   $('#buzzWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'buzzWrap') closeModals(); });
+  $('#rulesWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'rulesWrap') closeModals(); });
   $('#settingsWrap').addEventListener('click', e => { if (e.target.id === 'settingsWrap') closeModals(); });
   $('#gear').addEventListener('click', () => openModal('settings'));
 
@@ -812,7 +825,7 @@
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     unlock();
     if (modalOpen()) {
-      if (e.key === 'Escape' || e.key === 's' || e.key === 'S' || e.key === '?' || e.key === 'b' || e.key === 'B') { closeModals(); e.preventDefault(); }
+      if (['Escape', 's', 'S', '?', 'b', 'B', 'i', 'I', ' ', 'Enter'].indexOf(e.key) >= 0) { closeModals(); e.preventDefault(); broadcast(); }
       return;
     }
     const s = engine.state;
@@ -868,6 +881,7 @@
         break;
       case '?': case '/': openModal('help'); break;
       case 'b': case 'B': toggleBuzzQR(); break;
+      case 'i': case 'I': toggleRules(); break;
       default: return;
     }
   });

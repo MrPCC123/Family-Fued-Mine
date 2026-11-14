@@ -66,7 +66,7 @@
     }
     if (tvConnected()) {
       dot.className = 'sdot ok';
-      txt.textContent = 'TV connected';
+      txt.textContent = (net.display || 0) > 1 ? '⚠ ' + net.display + ' boards open' : 'TV connected';
       cover.hidden = true;
     } else {
       dot.className = 'sdot';
@@ -179,7 +179,7 @@
         '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
         '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
-        '<div class="mt">' + btn('✎ Add our own family questions', 'data-ui="custom"', 'sm') + '</div>' +
+        '<div class="grid2 mt">' + btn('✎ Our own questions', 'data-ui="custom"', 'sm') + btn(META.rules ? 'Hide rules on TV' : '📖 Show rules on TV', 'data-c="rules"', 'sm') + '</div>' +
         (stats.pool != null ? '<div class="note"><b>' + stats.fresh + '</b> of ' + stats.pool + ' questions in these topics haven\'t been played yet.</div>' : '') + '</div>' +
         '<div class="field"><div class="lbl">Bonus round</div>' + tgl('lightning', '⚡ Lightning Round', 'The winning team plays for a big finish', st.lightning) +
         (st.lightning ? '<div class="mt">' + seg('target', [[150, 'Goal 150'], [200, 'Goal 200'], [250, 'Goal 250']], st.target) + '</div><div class="mt">' + seg('times', [['15,20', '15s / 20s'], ['20,25', '20s / 25s'], ['25,30', '25s / 30s'], ['30,35', '30s / 35s']], st.times.join(',')) + '</div>' : '') +
@@ -434,6 +434,7 @@
         [-10, -5, 5, 10].map(d => btn((d > 0 ? '+' : '−') + Math.abs(d), 'data-c="score" data-team="' + i + '" data-delta="' + d + '"', 'sm')).join('') + '</div>').join('') + '</div>';
     }
     h += '<div class="sec"><div class="lbl">TV &amp; sound</div>' +
+      btn(META.rules ? 'Hide the rules on the TV' : '📖 Show the rules on the TV', 'data-c="rules"', 'sm') + '<div class="mt"></div>' +
       tgl('sound', 'Sound effects', 'Played through the TV', st.sound) +
       '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol2" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div>' +
       tgl('showQR', 'Show host QR on the board', 'Small code in the corner during play', st.showQR) +

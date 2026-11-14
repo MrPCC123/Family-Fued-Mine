@@ -73,7 +73,7 @@
         <div class="qr-status" id="qrStatus"><span class="dot"></span><span>Waiting for a host…</span></div>
       </div>
     </div>
-    <div class="keys-hint"><span><kbd>F</kbd>Fullscreen</span><span><kbd>H</kbd>Host on this laptop</span><span><kbd>S</kbd>Settings</span><span><kbd>?</kbd>Keyboard shortcuts</span></div>
+    <div class="keys-hint"><span><kbd>F</kbd>Fullscreen</span><span><kbd>H</kbd>Host on this laptop</span><span><kbd>S</kbd>Settings</span><span><kbd>I</kbd>How to play</span><span><kbd>?</kbd>Shortcuts</span></div>
   </section>
 
   <!-- ============ ROUND INTRO ============ -->
@@ -160,6 +160,22 @@
       <div class="buzz-close-hint">Press <kbd>B</kbd> or tap ✕ to close</div>
     </div>
   </div>
+  <div class="modal-wrap" id="rulesWrap">
+    <div class="modal rules">
+      <button class="close-x" data-close="rules" aria-label="Close">✕</button>
+      <h2>How to play</h2>
+      <p class="lead">We asked 100 people — your job is to guess what they said!</p>
+      <div class="rules-grid">
+        <div class="rule"><div class="rn">1</div><div><b>Face-off</b><span>One player from each team. Buzz first and answer — the higher answer on the board wins.</span></div></div>
+        <div class="rule"><div class="rn">2</div><div><b>Play or pass</b><span>The face-off winner chooses to play the question or pass it to the other team.</span></div></div>
+        <div class="rule"><div class="rn">3</div><div><b>Clear the board</b><span>Take turns answering. Every answer on the board adds its points to the bank.</span></div></div>
+        <div class="rule"><div class="rn x">✕</div><div><b>Three strikes…</b><span>A wrong answer is a strike. After three, the other team gets one guess to steal all the points!</span></div></div>
+        <div class="rule"><div class="rn">×2</div><div><b>Bigger rounds</b><span>The last rounds are worth double and triple points. A tie means sudden death.</span></div></div>
+        <div class="rule"><div class="rn bolt">⚡</div><div><b>Lightning Round</b><span>Two players from the winning team race the clock — five quick questions to reach the goal.</span></div></div>
+      </div>
+      <p class="rules-foot">The host is the judge — if your answer means the same thing, it counts!</p>
+    </div>
+  </div>
   <div class="modal-wrap" id="helpWrap">
     <div class="modal help">
       <button class="close-x" data-close="help" aria-label="Close">✕</button>
@@ -193,6 +209,7 @@
         <div><kbd>S</kbd><span>Settings (sound, teams, rounds…)</span></div>
         <div><kbd>M</kbd><span>Mute / unmute</span></div>
         <div><kbd>Q</kbd><span>Show / hide the host QR code</span></div>
+        <div><kbd>I</kbd><span>How to play (rules for players)</span></div>
         <div><kbd>?</kbd><span>This help</span></div>
       </div>
     </div>

@@ -471,6 +471,15 @@ body.locked:not([data-screen=lobby]) #toast { top: 96px; }
 .help-grid div span { color: var(--muted); margin-left: auto; text-align: right; }
 .help h3 { font-size: 26px; letter-spacing: 0.16em; color: var(--gold-300); margin: 28px 0 10px; text-transform: uppercase; }
 
+.rules { width: 1500px; }
+.rules-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 36px; margin-top: 8px; }
+.rule { display: flex; gap: 24px; align-items: flex-start; padding: 22px 26px; border-radius: 26px; background: rgba(4, 10, 28, 0.35); border: 2px solid var(--line); }
+.rule .rn { flex: none; width: 76px; height: 76px; border-radius: 22px; display: grid; place-items: center; font-size: 36px; font-weight: 900; background: var(--gold-flat); color: var(--navy-900); }
+.rule .rn.x { background: linear-gradient(180deg, var(--red-400), var(--red-600)); color: #fff; }
+.rule .rn.bolt { background: linear-gradient(180deg, var(--blue-400), var(--blue-600)); color: var(--gold-300); }
+.rule b { display: block; font-size: 34px; margin-bottom: 6px; }
+.rule span { display: block; font-size: 26px; color: var(--blue-200); line-height: 1.35; }
+.rules-foot { margin: 26px 0 0; text-align: center; font-size: 27px; color: var(--gold-300); font-weight: 600; }
 .buzz-modal { width: 900px; text-align: center; }
 .buzz-modal .lead { margin-bottom: 10px; }
 .buzz-qr { width: 470px; height: 470px; margin: 18px auto 16px; background: #fff; border-radius: 28px; padding: 16px; box-shadow: 0 0 0 8px rgba(245, 191, 54, 0.18); }
