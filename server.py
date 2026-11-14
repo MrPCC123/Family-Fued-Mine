@@ -111,9 +111,9 @@ class Hub:
             self.seq += 1
             self.backlog.append((self.seq, roles, msg))
             del self.backlog[:-400]
-            targets = [q for role, q in self.clients if role in roles]
-        for q in targets:
-            q.put(msg)
+            targets = [(role, q) for role, q in self.clients if role in roles]
+        for role, q in targets:
+            q.put(for_role(role, msg))
 
     def presence(self):
         msg = {"type": "presence"}
@@ -122,6 +122,23 @@ class Hub:
 
 
 HUB = Hub()
+
+
+def for_role(role, msg):
+    """Player buzzers only need to know when to light up - never send them the answers."""
+    if role != "buzzer" or not isinstance(msg, dict) or msg.get("type") != "state" or not msg.get("state"):
+        return msg
+    s = msg["state"]
+    r = s.get("round")
+    return {
+        "type": "state", "id": msg.get("id"), "from": msg.get("from"),
+        "state": {
+            "screen": s.get("screen"),
+            "settings": {"phoneBuzzers": bool((s.get("settings") or {}).get("phoneBuzzers"))},
+            "teams": [{"name": t.get("name")} for t in (s.get("teams") or [])],
+            "round": {"phase": r.get("phase"), "faceoff": {"step": r["faceoff"].get("step"), "first": r["faceoff"].get("first")}} if r else None,
+        },
+    }
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -256,7 +273,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             self.wfile.write(b"retry: 1500\n\n")
             if role != "display" and HUB.last_state:
-                q.put(HUB.last_state)
+                q.put(for_role(role, HUB.last_state))
             HUB.presence()
             while True:
                 try:
@@ -284,10 +301,10 @@ class Handler(BaseHTTPRequestHandler):
             HUB.presence()
         since = int(qs.get("since", "-1"))
         if since < 0:
-            msgs = [HUB.last_state] if (role != "display" and HUB.last_state) else []
+            msgs = [for_role(role, HUB.last_state)] if (role != "display" and HUB.last_state) else []
         else:
             with HUB.lock:
-                msgs = [m for s, roles, m in HUB.backlog if s > since and role in roles]
+                msgs = [for_role(role, m) for s, roles, m in HUB.backlog if s > since and role in roles]
         self.send_json({"seq": HUB.seq, "msgs": msgs, "presence": HUB.counts()})
 
     def static(self, p):

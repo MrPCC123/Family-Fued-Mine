@@ -92,11 +92,25 @@ const pollers = new Map();           // id -> {role, seen}
 function sseWrite(res, obj) {
   try { res.write('data: ' + JSON.stringify(obj) + '\n\n'); } catch (e) { /* closed */ }
 }
+/** Player buzzers only need to know when to light up — never send them the answers. */
+function forRole(role, msg) {
+  if (role !== 'buzzer' || !msg || msg.type !== 'state' || !msg.state) return msg;
+  const s = msg.state, r = s.round;
+  return {
+    type: 'state', id: msg.id, from: msg.from,
+    state: {
+      screen: s.screen,
+      settings: { phoneBuzzers: !!(s.settings && s.settings.phoneBuzzers) },
+      teams: (s.teams || []).map(t => ({ name: t.name })),
+      round: r ? { phase: r.phase, faceoff: { step: r.faceoff.step, first: r.faceoff.first } } : null
+    }
+  };
+}
 function deliver(toRoles, msg, exceptRes) {
   seq++;
   backlog.push({ seq, to: toRoles, msg });
   if (backlog.length > BACKLOG_MAX) backlog.shift();
-  for (const cl of clients) if (toRoles.has(cl.role) && cl.res !== exceptRes) sseWrite(cl.res, msg);
+  for (const cl of clients) if (toRoles.has(cl.role) && cl.res !== exceptRes) sseWrite(cl.res, forRole(cl.role, msg));
 }
 function broadcastPresence() {
   const msg = Object.assign({ type: 'presence' }, counts());
@@ -174,7 +188,7 @@ function apiStream(req, res, url) {
   res.write('retry: 1500\n\n');
   const client = { res, role };
   clients.add(client);
-  if (role !== 'display' && lastState) sseWrite(res, lastState);
+  if (role !== 'display' && lastState) sseWrite(res, forRole(role, lastState));
   broadcastPresence();
   const ping = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) { /* closed */ } }, 15000);
   req.on('close', () => { clearInterval(ping); clients.delete(client); broadcastPresence(); });
@@ -190,8 +204,8 @@ function apiPoll(req, res, url) {
   if (isNew) broadcastPresence();
   const since = parseInt(url.searchParams.get('since') || '-1', 10);
   let msgs;
-  if (since < 0) msgs = (role !== 'display' && lastState) ? [lastState] : [];
-  else msgs = backlog.filter(b => b.seq > since && b.to.has(role)).map(b => b.msg);
+  if (since < 0) msgs = (role !== 'display' && lastState) ? [forRole(role, lastState)] : [];
+  else msgs = backlog.filter(b => b.seq > since && b.to.has(role)).map(b => forRole(role, b.msg));
   json(res, { seq, msgs, presence: counts() });
 }
 

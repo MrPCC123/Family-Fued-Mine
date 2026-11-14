@@ -101,6 +101,22 @@ async function test(name, fn) {
     display.close(); host.close(); late.close();
   });
 
+  await test('player buzzers get a slim state without the answers', async () => {
+    const buzzer = sse('/api/stream?role=buzzer&k=' + key);
+    await until(() => buzzer.status);
+    await req('POST', '/api/send?role=display&k=', {
+      type: 'state', id: 's3',
+      state: { screen: 'board', settings: { phoneBuzzers: true }, teams: [{ name: 'A', score: 5 }, { name: 'B', score: 0 }],
+        round: { phase: 'faceoff', faceoff: { step: 'buzz', first: null }, answers: [{ text: 'SECRET', pts: 40 }] } }
+    });
+    assert.ok(await until(() => buzzer.some(m => m.id === 's3')));
+    const m = buzzer.find(x => x.id === 's3');
+    assert.ok(!JSON.stringify(m).includes('SECRET'), 'answers must not reach buzzers');
+    assert.strictEqual(m.state.round.faceoff.step, 'buzz');
+    assert.strictEqual(m.state.settings.phoneBuzzers, true);
+    buzzer.close();
+  });
+
   await test('polling fallback returns messages since a sequence number', async () => {
     const first = await req('GET', '/api/poll?role=host&k=' + key + '&id=p1&since=-1');
     assert.strictEqual(first.status, 200);

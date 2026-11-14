@@ -28,6 +28,11 @@
       if (m.type === 'state' && m.state) {
         const first = !S;
         S = m.state; META = m.meta || {}; lastStateAt = Date.now();
+        // Only rebuild the screen when something besides the clock changed — rebuilding
+        // every second would swallow taps that land mid-redraw (Lightning Round!).
+        const sig = stateSig(S, META);
+        if (sig === lastSig) { updateClock(); renderStatus(); return; }
+        lastSig = sig;
         render();
         if (first) toast('Connected to the TV ✓');
       }
@@ -40,7 +45,28 @@
   setInterval(() => link.send('ping'), 4000);
   setInterval(renderStatus, 3000);
 
+  let lastSig = null;
+  function stateSig(st, meta) {
+    const copy = Object.assign({}, st, { rev: 0 });
+    if (st.ln) copy.ln = Object.assign({}, st.ln, { timer: Object.assign({}, st.ln.timer, { left: 0, endsAt: 0 }) });
+    return JSON.stringify(copy) + '|' + JSON.stringify(meta || {});
+  }
+  function updateClock() {
+    if (!S || !S.ln) return;
+    const t = S.ln.timer;
+    document.querySelectorAll('.ln-clock').forEach(el => {
+      el.textContent = t.left;
+      el.className = 'ln-clock' + (t.running ? (t.left <= 5 ? ' low' : '') : ' idle');
+    });
+  }
+
+  // An accidental double tap must not count twice (e.g. two strikes).
+  let lastCmd = '', lastCmdAt = 0;
   function send(c, extra) {
+    const sig = c + JSON.stringify(extra || {});
+    const now = Date.now();
+    if (sig === lastCmd && now - lastCmdAt < 450) return;
+    lastCmd = sig; lastCmdAt = now;
     if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignore */ } }
     link.send('cmd', { cmd: Object.assign({ c: c }, extra || {}) });
   }

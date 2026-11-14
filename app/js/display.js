@@ -396,7 +396,8 @@
       card.querySelector('.tc-name').textContent = s.teams[i].name;
       const scoreEl = card.querySelector('.tc-score');
       const hasRoundWin = (fx || []).some(f => f.k === 'roundWin' && f.team === i);
-      tween(scoreEl, s.teams[i].score, { delay: hasRoundWin ? 900 : 0, instant: firstPaint });
+      const newGame = !prev || !prev.round || (s.roundNo === 1 && s.teams[i].score === 0);
+      tween(scoreEl, s.teams[i].score, { delay: hasRoundWin ? 900 : 0, instant: firstPaint || newGame });
       let active = false, stealing = false, tag = 'PLAYING';
       if (r.phase === 'play' && r.control === i) active = true;
       if (r.phase === 'faceoff' && r.faceoff.step === 'answer' && r.faceoff.turn === i) { active = true; tag = 'ANSWERING'; }
@@ -673,7 +674,11 @@
           SSSound.play('buzz', f.team); flashTeam(f.team);
           banner(f.player ? 'BUZZED IN FIRST' : 'FACE-OFF', T(f.team), 'What\'s your answer?', { dur: 1.8 });
           break;
-        case 'turn': laterIf(1300, n => n.round.phase === 'faceoff', () => toast('Over to ' + T(f.team) + ' — can you beat it?')); break;
+        case 'turn': {
+          const missed = s.round.faceoff.tries[0] && s.round.faceoff.tries[0].i < 0;
+          laterIf(1300, n => n.round.phase === 'faceoff', () => toast(missed ? 'Over to ' + T(f.team) + ' — any answer on the board wins!' : 'Over to ' + T(f.team) + ' — can you beat it?'));
+          break;
+        }
         case 'foReset': laterIf(1300, n => n.round.phase === 'faceoff', () => { toast('Nobody found one — next two players!'); SSSound.play('whoosh'); }); break;
         case 'foWin': laterIf(900, n => n.round.phase === 'faceoff' && n.round.faceoff.step === 'decide', () => { SSSound.play('chime'); banner('FACE-OFF WON', T(f.team), 'Play or pass?', { dur: 2.2 }); }); break;
         case 'control':
@@ -939,7 +944,7 @@
       case 'f': case 'F': toggleFullscreen(); break;
       case 'h': case 'H': openHostWindow(); break;
       case 's': case 'S': case 'Escape': if (k === 'Escape') break; openModal('settings'); break;
-      case 'm': case 'M': setSetting({ sound: !s.settings.sound }); toast(s.settings.sound ? '🔇 Sound off' : '🔊 Sound on'); break;
+      case 'm': case 'M': { const on = !s.settings.sound; setSetting({ sound: on }); toast(on ? '🔊 Sound on' : '🔇 Sound off'); break; }
       case 'q': case 'Q': setSetting({ showQR: !s.settings.showQR }); break;
       case 'a': case 'A':
         if (info.urls.length > 1) {
@@ -991,7 +996,10 @@
   let wakeLock = null;
   function requestWakeLock() {
     if (!('wakeLock' in navigator)) return;
-    navigator.wakeLock.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+    navigator.wakeLock.request('screen').then(l => {
+      wakeLock = l;
+      l.addEventListener('release', () => { wakeLock = null; });   // re-acquired when visible again
+    }).catch(() => {});
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && unlocked && !wakeLock) requestWakeLock(); });
 
