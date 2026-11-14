@@ -241,6 +241,13 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
 .rlog b { color: var(--white); }
 @media (max-width: 370px) { .presets { grid-template-columns: 1fr 1fr; } }
 
+.embrow { margin-top: 8px; }
+.embname { display: block; font-size: 13px; font-weight: 700; color: var(--white); margin-bottom: 5px; }
+.embs { display: flex; gap: 5px; overflow-x: auto; padding-bottom: 3px; scrollbar-width: none; }
+.embs::-webkit-scrollbar { display: none; }
+.emb { flex: none; width: 42px; height: 42px; border-radius: 12px; font-size: 22px; cursor: pointer; border: 1.5px solid var(--line-strong); background: rgba(4, 10, 28, 0.45); }
+.emb.on { border-color: var(--gold-400); background: rgba(245, 191, 54, 0.22); box-shadow: 0 0 0 2px rgba(245, 191, 54, 0.35); }
+
 /* ---------- custom questions ---------- */
 .crow { display: grid; grid-template-columns: 22px 1fr 64px; gap: 8px; align-items: center; margin-top: 7px; }
 .crow .cn { font-size: 13px; font-weight: 800; color: var(--gold-400); text-align: center; }

@@ -163,7 +163,7 @@
       if (r.phase === 'faceoff' && r.faceoff.step === 'answer') on = r.faceoff.turn;
       if (r.phase === 'faceoff' && r.faceoff.step === 'decide') on = r.faceoff.winner;
     }
-    const sc = i => '<div class="sc' + (i ? ' r' : '') + (on === i && steal < 0 ? ' on' : '') + (steal === i ? ' steal' : '') + '"><div class="n">' + T(i) + '</div><div class="v">' + S.teams[i].score + '</div></div>';
+    const sc = i => '<div class="sc' + (i ? ' r' : '') + (on === i && steal < 0 ? ' on' : '') + (steal === i ? ' steal' : '') + '"><div class="n">' + (S.settings.emblems[i] ? esc(S.settings.emblems[i]) + ' ' : '') + T(i) + '</div><div class="v">' + S.teams[i].score + '</div></div>';
     el.innerHTML = sc(0) + '<div class="bankbox"><div class="n">' + bankLbl + '</div><div class="v">' + bank + '</div></div>' + sc(1);
   }
 
@@ -207,6 +207,10 @@
         '<div class="field" style="margin:0"><label for="t0">Team 1</label><input class="inp" id="t0" maxlength="22" value="' + esc(st.teams[0]) + '" autocomplete="off"></div>' +
         '<div class="field" style="margin:0"><label for="t1">Team 2</label><input class="inp" id="t1" maxlength="22" value="' + esc(st.teams[1]) + '" autocomplete="off"></div>' +
         '</div>' +
+        '<div class="field"><div class="lbl">Team badges</div>' + [0, 1].map(i =>
+          '<div class="embrow"><span class="embname">' + esc(st.teams[i]) + '</span><div class="embs">' +
+          SSEngine.EMBLEMS.map(e => '<button class="emb' + (st.emblems[i] === e ? ' on' : '') + '" data-emb="' + i + '" data-val="' + e + '">' + e + '</button>').join('') +
+          '</div></div>').join('') + '</div>' +
         '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
         '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
@@ -594,7 +598,7 @@
   /* ------------------------------------------------------------------ */
   /* events                                                             */
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-c],[data-ui],[data-set],[data-tg],[data-cat],[data-ln-none],[data-preset]');
+    const t = e.target.closest('[data-c],[data-ui],[data-set],[data-tg],[data-cat],[data-ln-none],[data-preset],[data-emb]');
     if (!t || t.disabled) return;
     if (t.dataset.ui) {
       switch (t.dataset.ui) {
@@ -622,6 +626,13 @@
       return;
     }
     if (t.dataset.tg) { const k = t.dataset.tg; setSettings({ [k]: !S.settings[k] }); return; }
+    if (t.dataset.emb !== undefined) {
+      const em = S.settings.emblems.slice();
+      const i = Number(t.dataset.emb);
+      em[i] = em[i] === t.dataset.val ? '' : t.dataset.val;
+      setSettings({ emblems: em });
+      return;
+    }
     if (t.dataset.preset) { const p = SSEngine.PRESETS[t.dataset.preset]; if (p) { setSettings(p.settings); toast(p.label + ' setup ✓'); } return; }
     if (t.dataset.cat) {
       const c = t.dataset.cat;

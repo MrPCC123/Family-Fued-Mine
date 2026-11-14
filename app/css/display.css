@@ -168,6 +168,10 @@ body.reduce #bg .beam, body.reduce #bg .dots { animation: none; }
 }
 #team1 { align-items: flex-end; text-align: right; }
 .tc-name { font-size: 32px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--blue-200); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tc-name .emb { margin-right: 12px; font-size: 1.15em; vertical-align: -2px; filter: saturate(1.1); }
+#team1 .tc-name .emb { margin-right: 10px; }
+.fin-emblem { font-size: 110px; line-height: 1; margin-top: -10px; }
+.fin-emblem:empty { display: none; }
 .tc-score { font-size: 112px; font-weight: 800; line-height: 1; margin-top: 4px; font-variant-numeric: tabular-nums; }
 .tc-tag {
   position: absolute; top: -17px; left: 30px; padding: 6px 18px; border-radius: 999px;

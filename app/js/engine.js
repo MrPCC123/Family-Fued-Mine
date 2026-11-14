@@ -55,6 +55,7 @@
 
   const DEFAULTS = {
     teams: ['Falcons', 'Olives'],
+    emblems: ['🦅', '🫒'],      // team badges shown on the board
     rounds: 4,
     scoring: 'classic',       // classic (×1 … ×2 ×3) | flat (all ×1) | rising (×1 ×2 ×3 …)
     cats: CATEGORIES.map(c => c.id),
@@ -82,6 +83,11 @@
     s.teams = [0, 1].map(i => {
       const n = String(names[i] == null ? '' : names[i]).replace(/\s+/g, ' ').trim().slice(0, 22);
       return n || DEFAULTS.teams[i];
+    });
+    const em = Array.isArray(s.emblems) ? s.emblems : DEFAULTS.emblems;
+    s.emblems = [0, 1].map(i => {
+      const e = String(em[i] == null ? '' : em[i]).trim();
+      return e && e.length <= 8 ? e : '';
     });
     s.rounds = clamp(parseInt(s.rounds, 10) || DEFAULTS.rounds, 1, 10);
     if (['classic', 'flat', 'rising'].indexOf(s.scoring) < 0) s.scoring = 'classic';
@@ -901,6 +907,7 @@
     long: { label: 'Long', sub: '6 rounds · ~40 min', settings: { rounds: 6, scoring: 'classic', lightning: true } },
     kids: { label: 'Kids', sub: 'Easy topics', settings: { rounds: 4, scoring: 'flat', lightning: true, target: 150, times: [25, 30], cats: ['kids', 'world', 'food', 'home', 'custom'] } }
   };
+  Engine.EMBLEMS = ['🦅', '🫒', '🐪', '🌴', '🦁', '🐎', '⭐', '🌙', '🔥', '☕', '💎', '🏆'];
   Engine.CATEGORIES = CATEGORIES;
   Engine.DEFAULTS = DEFAULTS;
   Engine.sanitizeSettings = sanitizeSettings;

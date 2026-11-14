@@ -331,8 +331,8 @@
 
   function renderLobby(s) {
     const st = s.settings;
-    $('#lobbyTeam0').textContent = st.teams[0];
-    $('#lobbyTeam1').textContent = st.teams[1];
+    $('#lobbyTeam0').textContent = (st.emblems[0] ? st.emblems[0] + ' ' : '') + st.teams[0];
+    $('#lobbyTeam1').textContent = (st.emblems[1] ? st.emblems[1] + ' ' : '') + st.teams[1];
     const scoring = st.scoring === 'flat' ? 'simple scoring' : st.scoring === 'rising' ? 'rising points' : 'double & triple finale';
     $('#lobbySum').innerHTML = '<span><b>' + st.rounds + '</b> rounds</span><span>' + scoring + '</span>' +
       (st.lightning ? '<span>⚡ Lightning Round · goal <b>' + st.target + '</b></span>' : '') +
@@ -394,7 +394,7 @@
     // teams
     [0, 1].forEach(i => {
       const card = teamCard(i);
-      card.querySelector('.tc-name').textContent = s.teams[i].name;
+      card.querySelector('.tc-name').innerHTML = (s.settings.emblems[i] ? '<span class="emb">' + esc(s.settings.emblems[i]) + '</span>' : '') + esc(s.teams[i].name);
       const scoreEl = card.querySelector('.tc-score');
       const hasRoundWin = (fx || []).some(f => f.k === 'roundWin' && f.team === i);
       const newGame = !prev || !prev.round || (s.roundNo === 1 && s.teams[i].score === 0);
@@ -623,6 +623,7 @@
   function renderFinal(s) {
     const w = s.winner == null ? (s.teams[0].score >= s.teams[1].score ? 0 : 1) : s.winner;
     $('#finName').textContent = s.teams[w].name;
+    $('#finEmblem').textContent = s.settings.emblems[w] || '';
     fitLine($('#finName'), 180, 80);
     $('#finScores').innerHTML = [0, 1].map(i =>
       '<div class="fs' + (i === w ? ' win' : '') + '">' + esc(s.teams[i].name) + '<b>' + s.teams[i].score + '</b></div>').join('');
