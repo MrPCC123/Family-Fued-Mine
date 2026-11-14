@@ -312,6 +312,7 @@
     SSSound.setEnabled(s.settings.sound);
     SSSound.setVolume(s.settings.volume);
     showScreen(s.screen);
+    updateMusic(s);
     renderLobby(s);
     if (s.round) { renderIntro(s); renderBoard(s, prev, fx); }
     if (s.ln) renderLightning(s, prev, fx);
@@ -319,6 +320,12 @@
     updateMiniQR();
     if ($('#settingsWrap').classList.contains('open')) renderSettings();
     if (prev && prev.settings && !prev.settings.phoneBuzzers && s.settings.phoneBuzzers) later(30, () => toggleBuzzQR(true));
+  }
+
+  function updateMusic(s) {
+    s = s || engine.state;
+    const want = unlocked && s.settings.sound && s.settings.music && (s.screen === 'lobby' || s.screen === 'final');
+    SSSound.music(want);
   }
 
   function renderLobby(s) {
@@ -797,6 +804,7 @@
       '<div class="set-row"><label for="setT0">Team 1 name</label><input type="text" id="setT0" maxlength="22" value="' + esc(st.teams[0]) + '"></div>' +
       '<div class="set-row"><label for="setT1">Team 2 name</label><input type="text" id="setT1" maxlength="22" value="' + esc(st.teams[1]) + '"></div>' +
       '<div class="set-row"><div class="lbl">Sound</div>' + tg('sound', 'Sound effects', 'Buzzers, dings and music stings') + '</div>' +
+      '<div class="set-row"><div class="lbl">Music</div>' + tg('music', 'Lobby music', 'Soft music on the welcome and winner screens') + '</div>' +
       '<div class="set-row"><div class="lbl">Volume · ' + Math.round(st.volume * 100) + '%</div><input class="range" type="range" min="0" max="100" step="5" id="setVol" value="' + Math.round(st.volume * 100) + '"><div class="seg"><button data-act="testSound">▶ Test sound</button></div></div>' +
       '<div class="set-row"><div class="lbl">Rounds per game</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic ×1 ×2 ×3'], ['rising', 'Rising'], ['flat', 'All ×1']]) + '</div>' +
@@ -964,6 +972,7 @@
     document.body.classList.remove('locked');
     requestWakeLock();
     broadcast();
+    setTimeout(() => updateMusic(), 50);
   }
   function toggleFullscreen() {
     const d = document;
@@ -1009,6 +1018,7 @@
       $('#unlock').hidden = true;
       document.body.classList.remove('locked');
       requestWakeLock();
+      updateMusic();
     }
   });
   loadInfo();

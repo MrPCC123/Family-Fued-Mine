@@ -73,7 +73,7 @@ the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
 
 From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear):
 
-- Sound on/off and volume
+- Sound on/off, lobby music on/off, and volume
 - Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
 - Question topics: Home & Heritage (UAE · Palestine · Jordan), Around the World,
   Food & Drink, Family & Home, Kids & School, Phones & Modern Life,

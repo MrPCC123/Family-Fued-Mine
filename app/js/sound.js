@@ -178,10 +178,83 @@
     undo() { tone({ f: N.G5, glide: N.C5, dur: 0.18, vol: 0.06, type: 'triangle' }); }
   };
 
+  /* ---------------- lobby music: a soft, original synth loop ---------------- */
+  // I–vi–IV–V style progression in C (generic), one chord per bar at ~96 BPM.
+  const CHORDS = [
+    { root: 130.81, notes: [261.63, 329.63, 392.0, 493.88] },  // Cmaj7
+    { root: 110.0, notes: [220.0, 261.63, 329.63, 392.0] },    // Am7
+    { root: 87.31, notes: [174.61, 220.0, 261.63, 329.63] },   // Fmaj7
+    { root: 98.0, notes: [196.0, 246.94, 293.66, 392.0] }      // G6-ish
+  ];
+  const ARP = [0, 1, 2, 3, 2, 1, 2, 3];
+  const music = { on: false, timer: null, next: 0, step: 0, bus: null, level: 0.11 };
+  const BEAT = 60 / 96;
+
+  function musicBus() {
+    const c = ensure();
+    if (!c) return null;
+    if (!music.bus) {
+      music.bus = c.createGain();
+      music.bus.gain.value = 0.0001;
+      const lp = c.createBiquadFilter();
+      lp.type = 'lowpass'; lp.frequency.value = 2400;
+      music.bus.connect(lp); lp.connect(master);
+    }
+    return music.bus;
+  }
+  function mNote(f, t, dur, vol, type, attack) {
+    const c = ctx, bus = music.bus;
+    const o = c.createOscillator(), g = c.createGain();
+    o.type = type || 'triangle';
+    o.frequency.setValueAtTime(f, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + (attack || 0.02));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(bus);
+    o.start(t); o.stop(t + dur + 0.05);
+  }
+  function scheduleMusic() {
+    if (!music.on || !ctx) return;
+    while (music.next < ctx.currentTime + 0.35) {
+      const t = music.next;
+      const bar = Math.floor(music.step / 8) % CHORDS.length;
+      const ch = CHORDS[bar];
+      const i = music.step % 8;
+      if (i === 0) {
+        ch.notes.forEach(f => { mNote(f, t, BEAT * 8.2, 0.035, 'sawtooth', 0.45); mNote(f * 1.003, t, BEAT * 8.2, 0.025, 'sawtooth', 0.5); });
+        mNote(ch.root, t, BEAT * 3.6, 0.14, 'sine', 0.03);
+      }
+      if (i === 4) mNote(ch.root, t, BEAT * 3.6, 0.1, 'sine', 0.03);
+      mNote(ch.notes[ARP[i]] * 2, t, BEAT * 0.9, i % 2 ? 0.035 : 0.05, 'triangle', 0.01);
+      music.next += BEAT / 2;
+      music.step++;
+    }
+  }
+  function startMusic() {
+    if (music.on || !enabled) return;
+    const c = ensure();
+    if (!c || c.state !== 'running') return;
+    musicBus();
+    music.on = true;
+    music.next = c.currentTime + 0.1;
+    music.bus.gain.cancelScheduledValues(c.currentTime);
+    music.bus.gain.setTargetAtTime(music.level, c.currentTime, 0.6);
+    scheduleMusic();
+    music.timer = setInterval(scheduleMusic, 120);
+  }
+  function stopMusic() {
+    if (!music.on) return;
+    music.on = false;
+    clearInterval(music.timer);
+    if (ctx && music.bus) { music.bus.gain.cancelScheduledValues(ctx.currentTime); music.bus.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.35); }
+  }
+
   global.SSSound = {
+    music(on) { if (on) startMusic(); else stopMusic(); },
+    get musicPlaying() { return music.on; },
     unlock() { ensure(); },
     get ready() { return !!ctx && ctx.state === 'running'; },
-    setEnabled(v) { enabled = !!v; },
+    setEnabled(v) { enabled = !!v; if (!enabled) stopMusic(); },
     setVolume(v) {
       volume = Math.max(0, Math.min(1, Number(v) || 0));
       if (master) master.gain.setTargetAtTime(volume, ctx.currentTime, 0.03);

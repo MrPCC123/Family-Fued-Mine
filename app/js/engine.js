@@ -61,6 +61,7 @@
     target: 200,
     times: [20, 25],
     sound: true,
+    music: true,              // soft music on the lobby & winner screens
     volume: 0.8,
     showQR: true,             // small QR in the corner of the board during play
     arabic: false,            // Arabic subtitle under each question (when available)
@@ -93,7 +94,7 @@
     s.sound = !!s.sound;
     s.volume = clamp(Number(s.volume), 0, 1);
     if (isNaN(s.volume)) s.volume = DEFAULTS.volume;
-    ['showQR', 'arabic', 'keyBuzzers', 'phoneBuzzers', 'reduceMotion'].forEach(k => { s[k] = !!s[k]; });
+    ['music', 'showQR', 'arabic', 'keyBuzzers', 'phoneBuzzers', 'reduceMotion'].forEach(k => { s[k] = !!s[k]; });
     return s;
   }
 

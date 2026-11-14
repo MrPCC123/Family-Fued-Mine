@@ -436,6 +436,7 @@
     h += '<div class="sec"><div class="lbl">TV &amp; sound</div>' +
       btn(META.rules ? 'Hide the rules on the TV' : '📖 Show the rules on the TV', 'data-c="rules"', 'sm') + '<div class="mt"></div>' +
       tgl('sound', 'Sound effects', 'Played through the TV', st.sound) +
+      tgl('music', 'Lobby music', 'Soft music on the welcome & winner screens', st.music) +
       '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol2" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div>' +
       tgl('showQR', 'Show host QR on the board', 'Small code in the corner during play', st.showQR) +
       tgl('keyBuzzers', 'Laptop buzzers', 'Left Shift = ' + T(0) + ', Right Shift = ' + T(1), st.keyBuzzers) +
