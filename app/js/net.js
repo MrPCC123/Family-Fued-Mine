@@ -50,14 +50,18 @@
       try { if (this.bc) this.bc.postMessage(raw); } catch (e) { /* ignore */ }
       try { localStorage.setItem('ss.bus.' + this.role, raw); } catch (e) { /* storage full or blocked */ }
       if (this.isHttp && !this.status.denied) {
+        // Only tiny messages use keepalive: browsers cap ALL in-flight keepalive
+        // requests at 64 KB combined and silently reject the rest.
         fetch('/api/send?role=' + this.role + '&k=' + encodeURIComponent(this.key), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: raw,
-          keepalive: raw.length < 60000,
+          keepalive: raw.length < 2000,
           cache: 'no-store'
-        }).then(r => { if (r.status === 403) this.setStatus({ denied: true, online: false }); })
-          .catch(() => { /* will resync on reconnect */ });
+        }).then(r => {
+          if (r.status === 403) this.setStatus({ denied: true, online: false });
+          else if (r.ok && this.sendFailed) { this.sendFailed = false; this.onConnect(); }
+        }).catch(() => { this.sendFailed = true; /* resync on the next message / reconnect */ });
       }
       return msg;
     }

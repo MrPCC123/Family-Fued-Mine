@@ -122,15 +122,19 @@
     }
   }
 
-  let bTimer = null;
+  // Coalesce several calls in the same tick into one message. A microtask (not a
+  // timer) so it is never delayed when the browser throttles a background tab.
+  let bQueued = false;
   function broadcast() {
-    clearTimeout(bTimer);
-    bTimer = setTimeout(() => {
+    if (bQueued) return;
+    bQueued = true;
+    Promise.resolve().then(() => {
+      bQueued = false;
       link.send('state', {
         state: engine.state,
         meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready }
       });
-    }, 15);
+    });
   }
   setInterval(broadcast, 12000);
 
@@ -261,6 +265,7 @@
 
   function showScreen(name) {
     if (name === lastScreen) return;
+    document.body.dataset.screen = name;
     $$('.screen').forEach(el => el.classList.toggle('active', el.id === 'scr-' + name));
     if (lastScreen === 'final' || lastScreen === 'lightning') stopConfetti();
     lastScreen = name;
@@ -387,8 +392,8 @@
       case 'steal':
         return { tag: 'STEAL', text: T(1 - r.control) + ' — one guess to steal ' + (r.bank * r.mult) + ' points', cls: 'red' };
       case 'done':
-        if (r.why === 'steal') return { tag: 'STOLEN', text: T(r.winner) + ' steal ' + r.awarded + ' points!', cls: 'green' };
-        return { tag: 'ROUND WON', text: T(r.winner) + ' win ' + r.awarded + ' points', cls: 'green' };
+        if (r.why === 'steal') return { tag: 'STOLEN', text: r.awarded + ' points stolen by ' + T(r.winner) + '!', cls: 'green' };
+        return { tag: 'ROUND WON', text: '+' + r.awarded + ' points for ' + T(r.winner), cls: 'green' };
       default: return { tag: '', text: '', cls: '' };
     }
   }
@@ -594,7 +599,7 @@
         case 'foWin': later(900, () => { SSSound.play('chime'); banner('FACE-OFF WON', T(f.team), 'Play or pass?', { dur: 2.2 }); }); break;
         case 'control':
           SSSound.play('whoosh');
-          toast(f.passed ? T(1 - f.team) + ' passed — ' + T(f.team) + ' will play' : T(f.team) + ' are playing!');
+          toast(f.passed ? T(1 - f.team) + ' passed — over to ' + T(f.team) : T(f.team) + ' — your turn to play!');
           break;
         case 'steal': later(1400, () => { SSSound.play('steal'); banner('STEAL CHANCE', T(f.team), 'One guess for ' + (s.round.bank * s.round.mult) + ' points', { red: true, dur: 2.8 }); }); break;
         case 'roundWin':
@@ -617,7 +622,7 @@
         case 'lnP1Done': later(1300, () => toast('Player 1 scored ' + f.total + ' — Player 2, your turn next!', 3500)); break;
         case 'lnP2': SSSound.play('whoosh'); toast('Player 2 — get ready! Player 1\'s answers are hidden'); break;
         case 'lnWin':
-          later(1300, () => { SSSound.play('fanfare'); burstConfetti(6000); banner('YOU DID IT!', s.ln.won ? f.total + ' POINTS' : '', T(s.ln.team) + ' win the Lightning Round', { dur: 4 }); });
+          later(1300, () => { SSSound.play('fanfare'); burstConfetti(6000); banner('YOU DID IT!', f.total + ' POINTS', 'Lightning Round won by ' + T(s.ln.team) + '!', { dur: 4 }); });
           break;
         case 'lnLose':
           later(1300, () => { SSSound.play('lose'); banner('SO CLOSE!', f.total + ' points', 'Goal was ' + s.settings.target, { dur: 3.2 }); });
@@ -781,9 +786,10 @@
     const r = s.round;
     const k = e.key;
     // buzzers: Left / Right Shift
-    if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+    if (e.key === 'Shift' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+      const right = e.code === 'ShiftRight' || (e.code !== 'ShiftLeft' && e.location === 2);
       if (s.settings.keyBuzzers && s.screen === 'board' && r && r.phase === 'faceoff' && r.faceoff.step === 'buzz' && !e.repeat) {
-        cmd('buzz', { team: e.code === 'ShiftLeft' ? 0 : 1, player: true });
+        cmd('buzz', { team: right ? 1 : 0, player: true });
       }
       return;
     }

@@ -245,21 +245,20 @@
               ? T(p.team) + ' found #' + (p.i + 1) + '. Can ' + T(fo.turn) + ' find a higher one? Tap it, or ✕.'
               : T(p.team) + ' missed. Any answer on the board wins it for ' + T(fo.turn) + '.';
           }
-          return '<div class="phase"><div class="t">🎤 ' + T(fo.turn) + ' is answering</div><div class="d">' + d + '</div>' +
+          return '<div class="phase"><div class="t">🎤 Answering: ' + T(fo.turn) + '</div><div class="d">' + d + '</div>' +
             (!fo.tries.length ? '<div class="row">' + btn('Oops — it was ' + T(1 - fo.turn), 'data-c="buzz" data-team="' + (1 - fo.turn) + '"', 'sm ghost') + '</div>' : '') + '</div>';
         }
-        return '<div class="phase"><div class="t">🏆 ' + T(fo.winner) + ' won the face-off!</div><div class="d">Ask them: do you want to play this question, or pass it to ' + T(1 - fo.winner) + '?</div>' +
-          '<div class="row">' + btn('▶ Play', 'data-c="decide" data-play="1"', 'gold big') + btn('Pass ↷', 'data-c="decide" data-play="0"', 'big') + '</div></div>';
+        return '<div class="phase"><div class="t">🏆 ' + T(fo.winner) + ' won the face-off!</div><div class="d">Ask them: play this question, or pass it to ' + T(1 - fo.winner) + '? Tap their choice below.</div></div>';
       case 'play': {
         const pips = '<span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < r.strikes ? 'on' : '') + '">✕</i>').join('') + '</span>';
-        return '<div class="phase blue"><div class="t">▶ ' + T(r.control) + ' is playing ' + pips + '</div>' +
+        return '<div class="phase blue"><div class="t">▶ Playing: ' + T(r.control) + ' ' + pips + '</div>' +
           '<div class="d">Go down the line — tap each answer they find. Wrong answer? Tap ✕. Three strikes and ' + T(1 - r.control) + ' can steal.</div></div>';
       }
       case 'steal':
-        return '<div class="phase red"><div class="t">🎯 Steal! ' + T(1 - r.control) + ' get one guess</div>' +
-          '<div class="d">They can talk it over. If their answer is on the board, tap it — they steal ' + (r.bank * r.mult) + ' points. If not, tap ✕ and ' + T(r.control) + ' keep the points.</div></div>';
+        return '<div class="phase red"><div class="t">🎯 Steal! One guess for ' + T(1 - r.control) + '</div>' +
+          '<div class="d">They can talk it over. If their answer is on the board, tap it — they steal ' + (r.bank * r.mult) + ' points. If not, tap ✕ and the points stay with ' + T(r.control) + '.</div></div>';
       case 'done':
-        return '<div class="phase green"><div class="t">' + (r.why === 'steal' ? '💥 ' + T(r.winner) + ' stole ' : '🎉 ' + T(r.winner) + ' win ') + r.awarded + ' points</div>' +
+        return '<div class="phase green"><div class="t">' + (r.why === 'steal' ? '💥 Stolen! +' : '🎉 +') + r.awarded + ' points for ' + T(r.winner) + '</div>' +
           '<div class="d">Tap any hidden answer to show it on the TV (no points). Then continue.</div>' +
           (r.answers.some(a => !a.shown) ? '<div class="row">' + btn('Reveal all remaining', 'data-c="revealAll"', 'sm') + '</div>' : '') + '</div>';
       default: return '';
@@ -298,7 +297,7 @@
     const total = SSEngine.lnTotal(ln);
     let title, desc, cls = '';
     if (ln.done) {
-      title = ln.won ? '🎉 ' + team + ' won the Lightning Round!' : '😅 So close — ' + total + ' points';
+      title = ln.won ? '🎉 Lightning Round won by ' + team + '!' : '😅 So close — ' + total + ' points';
       desc = ln.won ? total + ' points — goal was ' + S.settings.target + '.' : 'The goal was ' + S.settings.target + '. Great effort!';
       cls = ln.won ? 'green' : 'blue';
     } else if (ln.stage === 'ready') {
@@ -307,7 +306,7 @@
         ? 'Send the second player out of the room (or cover their ears!). Tap Start, read each question quickly, and tap what they say.'
         : 'Bring Player 2 back. Player 1\'s answers are hidden on the TV. If they repeat one, you\'ll hear a buzzer — ask again.';
     } else if (ln.stage === 'run') {
-      title = '⏱ Player ' + (p + 1) + ' is answering';
+      title = '⏱ Player ' + (p + 1) + ' — go!';
       desc = 'Read the highlighted question, tap their answer. No match? Tap ✕. Stuck? Pass and come back.';
     } else if (allShown && p === 0) {
       title = 'Player 1 scored ' + row.reduce((a, e) => a + e.pts, 0);
@@ -377,7 +376,11 @@
       const r = S.round;
       let main;
       switch (r.phase) {
-        case 'faceoff': main = r.faceoff.step === 'decide' ? '' : btn('✕ Not on the board', 'data-c="wrong"', 'red big'); break;
+        case 'faceoff':
+          main = r.faceoff.step === 'decide'
+            ? '<div class="grid2">' + btn('▶ Play', 'data-c="decide" data-play="1"', 'gold big') + btn('Pass ↷', 'data-c="decide" data-play="0"', 'big') + '</div>'
+            : btn('✕ Not on the board', 'data-c="wrong"', 'red big');
+          break;
         case 'play': main = btn('✕ Wrong — strike ' + Math.min(3, r.strikes + 1), 'data-c="wrong"', 'red big'); break;
         case 'steal': main = btn('✕ Steal failed', 'data-c="wrong"', 'red big'); break;
         case 'done': { const n = nextStep(); main = btn(n.label, 'data-c="next"', n.cls + ' big'); break; }
@@ -493,10 +496,6 @@
     if (t.dataset.play !== undefined) args.play = t.dataset.play === '1';
     if (t.dataset.act) args.act = t.dataset.act;
     if (c === 'settings-rounds') { setSettings({ rounds: S.settings.rounds + 1 }); toast('Added a round'); return; }
-    if (c === 'lnAnswer' && S.ln) {
-      // also send typed text so a "near enough" answer still shows on the TV as the survey answer
-      args.text = '';
-    }
     if (['start', 'lobby', 'finish', 'award', 'resetQuestions'].indexOf(c) >= 0) closeSheet();
     if (c === 'start' || c === 'lobby') { ui.lnText = {}; ui.preview = false; }
     send(c, args);
