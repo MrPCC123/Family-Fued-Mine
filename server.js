@@ -272,7 +272,7 @@ function listen(port, attempt) {
   server.once('error', async err => {
     if (err.code === 'EADDRINUSE') {
       if (attempt === 0 && await probeExisting(port)) {
-        console.log('\n  Survey Showdown is already running (another window) — opening the board.');
+        console.log('\n  Survey Showdown is already running (another window) - opening the board.');
         console.log('  You can close this window.\n');
         if (OPEN_BROWSER) openBrowser('http://localhost:' + port + '/');
         setTimeout(() => process.exit(0), 4000);
@@ -288,16 +288,16 @@ function listen(port, attempt) {
 
 function banner(port) {
   const addrs = lanAddresses();
-  const line = '─'.repeat(64);
+  const line = '-'.repeat(64);
   console.log('\n  ' + line);
-  console.log('   SURVEY SHOWDOWN  ·  game server is running');
+  console.log('   SURVEY SHOWDOWN  -  game server is running');
   console.log('  ' + line);
   console.log('   TV board (this laptop):  http://localhost:' + port + '/');
   if (addrs.length) {
     console.log('   Phone host (same Wi-Fi): http://' + addrs[0].address + ':' + port + '/host?k=' + KEY);
     if (addrs.length > 1) console.log('   Other addresses:         ' + addrs.slice(1).map(a => a.address).join(', '));
   } else {
-    console.log('   No Wi-Fi/LAN address found — connect to Wi-Fi to use a phone as host.');
+    console.log('   No Wi-Fi/LAN address found - connect to Wi-Fi to use a phone as host.');
   }
   console.log('  ' + line);
   console.log('   Scan the QR code on the TV with your phone to become the host.');
