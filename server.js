@@ -24,7 +24,7 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
-const { exec, spawn } = require('child_process');
+const { exec } = require('child_process');
 
 const APP_DIR = path.join(__dirname, 'app');
 const DATA_DIR = process.env.SS_DATA_DIR || path.join(__dirname, '.runtime');   // override for tests
@@ -129,7 +129,7 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.ico': 'image/x-icon',
-  '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8'
+  '.woff2': 'font/woff2', '.woff': 'font/woff', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.wav': 'audio/wav', '.txt': 'text/plain; charset=utf-8'
 };
 const ROUTES = { '/': '/index.html', '/host': '/host.html', '/buzz': '/buzz.html', '/editor': '/editor.html' };
 
@@ -321,44 +321,11 @@ function banner(port) {
   if (OPEN_BROWSER) openBrowser('http://localhost:' + port + '/');
 }
 
-/** Chrome or Edge, so the board can open as a clean app window with sound allowed. */
-function findAppBrowser() {
-  if (process.platform !== 'win32' || args.includes('--plain')) return null;
-  const pf = process.env.ProgramFiles || 'C:\\Program Files';
-  const pf86 = process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)';
-  const local = process.env.LOCALAPPDATA || '';
-  const candidates = [
-    path.join(pf, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(pf86, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    local && path.join(local, 'Google', 'Chrome', 'Application', 'chrome.exe'),
-    path.join(pf86, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    path.join(pf, 'Microsoft', 'Edge', 'Application', 'msedge.exe')
-  ].filter(Boolean);
-  return candidates.find(p => { try { return fs.statSync(p).isFile(); } catch (e) { return false; } }) || null;
-}
-
+/** Open the board as a normal tab in the default browser (sound starts after one click). */
 function openBrowser(url) {
-  const plain = () => {
-    const cmd = process.platform === 'win32' ? `start "" "${url}"`
-      : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
-    exec(cmd, () => { /* ignore */ });
-  };
-  const exe = findAppBrowser();
-  if (!exe) return plain();
-  // Own profile folder so these settings always apply (even if the browser is already open)
-  // and the game's saved state lives with the game.
-  const profile = path.join(DATA_DIR, 'browser-profile');
-  try {
-    const child = spawn(exe, [
-      '--app=' + url,
-      '--autoplay-policy=no-user-gesture-required',
-      '--user-data-dir=' + profile,
-      '--no-first-run', '--no-default-browser-check', '--disable-features=Translate',
-      '--window-size=1600,900'
-    ], { detached: true, stdio: 'ignore' });
-    child.on('error', plain);
-    child.unref();
-  } catch (e) { plain(); }
+  const cmd = process.platform === 'win32' ? `start "" "${url}"`
+    : process.platform === 'darwin' ? `open "${url}"` : `xdg-open "${url}"`;
+  exec(cmd, () => { /* ignore */ });
 }
 
 // presence cleanup for polling clients

@@ -43,7 +43,7 @@ function Get-LanAddresses {
     }
     return @($list)
 }
-$Lan = Get-LanAddresses
+$Lan = @(Get-LanAddresses)   # @() keeps a one-address list a list (else $Lan[0] is its first character)
 $OwnAddresses = @('127.0.0.1', '::1') + $Lan
 
 # ---------- relay state ----------
@@ -74,7 +74,7 @@ function Test-Authorised([string]$Role, [string]$K, [string]$Remote) {
 $Mime = @{
     '.html' = 'text/html; charset=utf-8'; '.js' = 'text/javascript; charset=utf-8'; '.css' = 'text/css; charset=utf-8'
     '.json' = 'application/json; charset=utf-8'; '.svg' = 'image/svg+xml'; '.png' = 'image/png'; '.ico' = 'image/x-icon'
-    '.woff2' = 'font/woff2'; '.mp3' = 'audio/mpeg'; '.wav' = 'audio/wav'; '.txt' = 'text/plain; charset=utf-8'
+    '.woff2' = 'font/woff2'; '.mp3' = 'audio/mpeg'; '.mp4' = 'video/mp4'; '.wav' = 'audio/wav'; '.txt' = 'text/plain; charset=utf-8'
 }
 $Routes = @{ '/' = '/index.html'; '/host' = '/host.html'; '/buzz' = '/buzz.html'; '/editor' = '/editor.html' }
 
@@ -239,22 +239,8 @@ Write-Host '   Keep this window open while playing. Close it to stop the game.'
 Write-Host "  $line"
 Write-Host ''
 if ($Open) {
-    # Clean app window with sound allowed (Chrome or Edge); otherwise the default browser
-    $url = "http://localhost:$Port/"
-    $browsers = @(
-        (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path $env:LOCALAPPDATA 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Microsoft\Edge\Application\msedge.exe'),
-        (Join-Path $env:ProgramFiles 'Microsoft\Edge\Application\msedge.exe')
-    )
-    $exe = $browsers | Where-Object { $_ -and (Test-Path $_) } | Select-Object -First 1
-    if ($exe) {
-        $profileDir = Join-Path $DataDir 'browser-profile'
-        Start-Process -FilePath $exe -ArgumentList @("--app=$url", '--autoplay-policy=no-user-gesture-required', "--user-data-dir=`"$profileDir`"", '--no-first-run', '--no-default-browser-check', '--window-size=1600,900')
-    } else {
-        Start-Process $url
-    }
+    # Open the board as a normal tab in the default browser (sound starts after one click)
+    Start-Process "http://localhost:$Port/"
 }
 
 while ($true) {
