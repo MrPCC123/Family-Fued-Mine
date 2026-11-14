@@ -69,7 +69,7 @@
     const now = Date.now();
     if (sig === lastCmd && now - lastCmdAt < 450) return;
     lastCmd = sig; lastCmdAt = now;
-    if (navigator.vibrate) { try { navigator.vibrate(12); } catch (e) { /* ignore */ } }
+    if (navigator.vibrate) { try { navigator.vibrate(c === 'wrong' ? [35, 50, 35] : 12); } catch (e) { /* ignore */ } }
     link.send('cmd', { cmd: Object.assign({ c: c }, extra || {}) });
   }
   function setSettings(patch) { link.send('cmd', { cmd: { c: 'settings', settings: patch } }); }

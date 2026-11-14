@@ -738,8 +738,8 @@
           laterIf(f.why === 'defend' ? 1300 : 850, n => n.round.phase === 'done', () => {
             SSSound.play('win');
             floatPlus(f.team, f.pts);
-            banner(f.why === 'steal' ? 'STOLEN!' : 'ROUND WON', T(f.team), '+' + f.pts + ' points', { dur: 2.8 });
-            if (f.why === 'steal' || f.pts >= 150) burstConfetti(1800);
+            banner(f.why === 'steal' ? 'STOLEN!' : f.why === 'clear' ? 'BOARD CLEARED!' : 'ROUND WON', T(f.team), '+' + f.pts + ' points', { dur: 2.8 });
+            if (f.why === 'steal' || f.why === 'clear' || f.pts >= 150) burstConfetti(f.why === 'clear' ? 2600 : 1800);
           });
           break;
         case 'intro': SSSound.play('intro'); if ($('#buzzWrap').classList.contains('open') || $('#rulesWrap').classList.contains('open')) closeModals(); break;

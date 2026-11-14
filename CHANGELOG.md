@@ -3,6 +3,47 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [2.0.0] — 2026-11-14
+
+Round 2: fixing, expanding and upgrading.
+
+### Questions
+- **100 new main questions** (304 total) and **40 new Lightning Round
+  questions** (122 total). That includes 25 more easy regional ones (majlis,
+  mansaf, knafeh, Eid greetings, Umrah, olive harvest, snow in Amman, UAE cars,
+  the Arab cartoons we grew up with, the shared flag colours…) and regional
+  favourites in the Lightning Round (Tarneeb, Baloot, tawla, palm and olive
+  trees, jasmine). Every one has an Arabic subtitle.
+- New overlap groups keep similar themes out of the same game; gap fixes
+  (Jameed / yogurt, Saj bread, Nabulsi cheese, Rupee…).
+
+### New features
+- **Family rivalry:** finished games are remembered. The lobby shows the last
+  result and wins per team, and the winner screen shows a round-by-round summary
+  (steals marked 💥) and the family record.
+- **Board countdown:** the host can start a 10s or 20s timer on the TV during
+  the face-off, play or a steal.
+- **Presets:** one-tap Quick, Classic, Long and Kids setups.
+- **Question picker:** the host can search the bank (by question or answer)
+  and choose the next question.
+- "Board cleared!" celebration; a distinct phone vibration for ✕.
+- **Bundled fonts:** the game looks identical without internet.
+
+### Fixed
+- An accidental **double tap** on the phone no longer counts twice (e.g. two
+  strikes).
+- **Taps no longer get lost** during the Lightning Round timer. The phone only
+  redraws when something besides the clock changes.
+- The laptop's **M** key showed the opposite message; the screen wake lock is
+  re-acquired after the window is hidden; a new game no longer counts scores
+  down from the previous game; the face-off hint after a miss is clearer.
+- **Player buzzers never receive the answers** (the server sends them a slim
+  state).
+
+### Developer
+- New engine tests (round log, history, clock, presets) and server test (slim
+  buzzer state): 27 engine tests and 7 server tests.
+
 ## [1.3.0] — 2026-11-14
 
 ### Added

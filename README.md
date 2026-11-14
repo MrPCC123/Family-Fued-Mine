@@ -16,8 +16,13 @@ Palestine and Jordan, and works anywhere.
   resets and come along if you copy the folder to another laptop
 - **Phone buzzers** (optional): players buzz in at the face-off from their phones
 - **Lightning Round** bonus finale with a timer
+- **Family rivalry:** the lobby shows the last result and wins per team, and
+  the winner screen shows a round-by-round summary
+- **Host tools:** one-tap presets (Quick, Classic, Long, Kids), choose a specific
+  question (search by question or answer), and an optional 10s or 20s countdown
+  on the TV for steals and face-offs
 - **Undo everything**, resume after a refresh, and turn the sound on or off
-- Works **offline on your own Wi-Fi**. Nothing is uploaded anywhere
+- Works **offline on your own Wi-Fi**, fonts included. Nothing is uploaded anywhere
 
 ---
 
@@ -64,6 +69,10 @@ Palestine and Jordan, and works anywhere.
 (20 s and 25 s). Player 2 can't repeat Player 1's answers (a buzzer sounds).
 Reach the goal (200 by default) to win.
 
+**Countdown (optional):** during a face-off, the playing stage or a steal, the
+host can start a 10s or 20s countdown on the TV. A buzzer sounds at zero, and the
+host still decides what counts.
+
 **The host is the judge.** If a player's answer means the same thing as one on
 the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
 
@@ -71,7 +80,9 @@ the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
 
 ## Settings
 
-From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear):
+From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear). The phone's
+setup screen also has **one-tap presets**: Quick (3 rounds), Classic (4), Long (6)
+and Kids (easy topics, simple scoring, longer Lightning timers).
 
 - Sound on/off, lobby music on/off, and volume
 - Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
@@ -131,8 +142,9 @@ app/
   js/engine.js      game rules, undo history, save/resume (runs on the board = source of truth)
   js/net.js         messaging: SSE + POST, polling fallback, same-browser BroadcastChannel
   js/questions.js   question bank           js/questions-ar.js  Arabic subtitles
-  js/qr.js          offline QR generator    js/sound.js         synthesized sound effects
-  css/              common.css (tokens), display.css, host.css
+  js/qr.js          offline QR generator    js/sound.js         synthesized sound effects & lobby music
+  css/              common.css (tokens), display.css, host.css, fonts.css
+  fonts/            bundled Outfit + Tajawal (SIL Open Font License)
 tools/              tests & validators (dev only)
 ```
 
