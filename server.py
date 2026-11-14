@@ -285,7 +285,7 @@ def already_running(port):
 def main():
     port = int(arg("--port", os.environ.get("PORT", "8090")))
     if already_running(port):
-        print("\n  Survey Showdown is already running (another window) — opening the board.")
+        print("\n  Survey Showdown is already running (another window) - opening the board.")
         print("  You can close this window.\n")
         if "--open" in sys.argv:
             webbrowser.open(f"http://localhost:{port}/")
@@ -306,7 +306,7 @@ def main():
     addrs = lan_addresses()
     line = "-" * 64
     print("\n  " + line)
-    print("   SURVEY SHOWDOWN  ·  game server is running (Python)")
+    print("   SURVEY SHOWDOWN  -  game server is running (Python)")
     print("  " + line)
     print(f"   TV board (this laptop):  http://localhost:{port}/")
     if addrs:
