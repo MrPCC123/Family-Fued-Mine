@@ -219,6 +219,16 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
 .sheet .sec > .lbl { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue-200); font-weight: 700; margin-bottom: 8px; }
 .sheet .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 
+/* ---------- custom questions ---------- */
+.crow { display: grid; grid-template-columns: 22px 1fr 64px; gap: 8px; align-items: center; margin-top: 7px; }
+.crow .cn { font-size: 13px; font-weight: 800; color: var(--gold-400); text-align: center; }
+.crow .inp { height: 46px; font-size: 16px; }
+.crow .inp.pts { text-align: center; padding: 0 6px; }
+.citem { margin-top: 10px; border-radius: 16px; padding: 12px; background: rgba(4, 10, 28, 0.35); border: 1.5px solid var(--line); }
+.citem .cq { font-weight: 700; font-size: 16px; }
+.citem .ca { font-size: 13px; color: var(--blue-200); margin-top: 4px; line-height: 1.5; }
+.citem .ca b { color: var(--gold-300); }
+
 /* ---------- toast / overlays ---------- */
 .h-toast {
   position: fixed; left: 50%; top: calc(64px + env(safe-area-inset-top)); z-index: 60; transform: translate(-50%, -20px); opacity: 0;

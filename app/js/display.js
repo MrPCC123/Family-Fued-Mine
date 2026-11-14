@@ -100,7 +100,7 @@
     switch (m.type) {
       case 'hello': broadcast(); break;
       case 'ping': renderPresence(); break;
-      case 'cmd': runCommand(m.cmd || {}); break;
+      case 'cmd': if (m.from === 'host') runCommand(m.cmd || {}); break;
       case 'buzz':
         if (engine.state.settings.phoneBuzzers) engine.dispatch({ c: 'buzz', team: m.team, player: true });
         break;
@@ -111,6 +111,7 @@
   function runCommand(cmd) {
     switch (cmd.c) {
       case 'resetQuestions': engine.resetUsed(); toast('Question history cleared — all questions are fresh again'); broadcast(); return;
+      case 'customSave': engine.setCustom(cmd.list || []); return;
       case 'hardReset': engine.hardReset(); return;
       case 'testSound': SSSound.unlock(); SSSound.play(cmd.name || 'reveal'); return;
       case 'fullscreen': toggleFullscreen(); return;
@@ -132,7 +133,7 @@
       bQueued = false;
       link.send('state', {
         state: engine.state,
-        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready }
+        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom }
       });
     });
   }
@@ -616,6 +617,7 @@
         case 'intro': SSSound.play('intro'); break;
         case 'question': SSSound.play('question'); break;
         case 'swap': SSSound.play('whoosh'); toast('New question'); break;
+        case 'custom': toast('✎ Family questions saved (' + f.n + ')'); break;
         case 'lnIntro': SSSound.play('intro'); banner('BONUS ROUND', T(s.ln.team), 'Lightning Round — reach ' + s.settings.target + ' points', { dur: 3 }); break;
         case 'timerStart': SSSound.play('timerStart'); break;
         case 'tick': SSSound.play('tick', f.left); break;
@@ -704,7 +706,7 @@
       '<div class="set-row"><div class="lbl">Rounds per game</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic ×1 ×2 ×3'], ['rising', 'Rising'], ['flat', 'All ×1']]) + '</div>' +
       '<div class="set-row full"><div class="lbl">Question topics · ' + stats.fresh + ' of ' + stats.pool + ' not played yet</div><div class="seg">' +
-      CATS.map(c => { const b = stats.byCat.find(x => x.id === c.id); return '<button class="chip-btn' + (st.cats.indexOf(c.id) >= 0 ? ' on' : '') + '" data-cat="' + c.id + '">' + c.name + '<small>' + b.total + ' questions</small></button>'; }).join('') +
+      CATS.filter(c => c.id !== 'custom' || engine.custom.length).map(c => { const b = stats.byCat.find(x => x.id === c.id); return '<button class="chip-btn' + (st.cats.indexOf(c.id) >= 0 ? ' on' : '') + '" data-cat="' + c.id + '">' + c.name + '<small>' + b.total + ' questions</small></button>'; }).join('') +
       '</div></div>' +
       '<div class="set-row"><div class="lbl">Lightning Round</div>' + tg('lightning', 'Bonus round at the end', 'Two players, five quick questions') + '</div>' +
       '<div class="set-row"><div class="lbl">Lightning goal & timers</div>' + seg('target', [[150, '150'], [200, '200 pts'], [250, '250']]) + seg('times', [['15,20', '15s / 20s'], ['20,25', '20s / 25s'], ['25,30', '25s / 30s'], ['30,35', '30s / 35s']]) + '</div>' +

@@ -311,13 +311,46 @@ test('state survives a reload (localStorage)', () => {
   assert.strictEqual(e2.canUndo, e1.canUndo);
 });
 
+test('custom family questions: cleaned, auto points, played', () => {
+  const g = newGame({ rounds: 3, cats: ['custom', 'food'] });
+  g.eng.setCustom([
+    { q: 'Name something Teta always cooks', a: [['Maqluba', ''], ['Musakhan', ''], ['Knafeh', '']] },
+    { q: 'x', a: [['too short question', 5], ['b', 3]] },                 // dropped: question too short
+    { q: 'Only one answer here', a: [['one', 10]] },                     // dropped: < 2 answers
+    { q: 'Name a cousin who is always late', a: [['Omar', 10], ['Sami', 40], ['Lina', 20]] }
+  ]);
+  const c = g.eng.custom;
+  assert.strictEqual(c.length, 2);
+  assert.deepStrictEqual(c[0].a.map(p => p[1]), [36, 24, 15]);
+  assert.deepStrictEqual(c[1].a.map(p => p[0]), ['Sami', 'Lina', 'Omar'], 'sorted by points');
+  assert.ok(c.every(q => q.cat === 'custom' && q.id));
+  // only custom + food selected → first rounds should include a custom question (weighted)
+  let sawCustom = false;
+  for (let i = 0; i < 20 && !sawCustom; i++) {
+    g.eng.dispatch({ c: 'start' });
+    for (let r = 0; r < 3; r++) {
+      if (g.s().round.cat === 'custom') sawCustom = true;
+      g.eng.dispatch({ c: 'show' }); g.eng.dispatch({ c: 'buzz', team: 0 }); g.eng.dispatch({ c: 'reveal', i: 0 });
+      g.eng.dispatch({ c: 'award', team: 0 }); g.eng.dispatch({ c: 'next' });
+    }
+  }
+  assert.ok(sawCustom, 'custom question was played');
+});
+
+test('adding the first custom question switches its topic on', () => {
+  const g = newGame({ cats: ['food', 'world'] });
+  assert.ok(g.s().settings.cats.indexOf('custom') < 0);
+  g.eng.setCustom([{ q: 'Name a family nickname', a: [['Abu Sami', 0], ['Habibi', 0]] }]);
+  assert.ok(g.s().settings.cats.indexOf('custom') >= 0);
+});
+
 test('settings are sanitised', () => {
   const g = newGame({ rounds: 99, teams: ['   ', 'A very very long team name that goes on'], cats: ['nope'], volume: 7 });
   const st = g.s().settings;
   assert.strictEqual(st.rounds, 10);
   assert.strictEqual(st.teams[0], 'Falcons');
   assert.ok(st.teams[1].length <= 22);
-  assert.ok(st.cats.length === 7);
+  assert.strictEqual(st.cats.length, g.ctx.SSEngine.CATEGORIES.length);
   assert.strictEqual(st.volume, 1);
 });
 

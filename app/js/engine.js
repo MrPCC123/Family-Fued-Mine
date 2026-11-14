@@ -12,7 +12,8 @@
     state: 'ss.v1.state',
     hist: 'ss.v1.history',
     used: 'ss.v1.used',
-    settings: 'ss.v1.settings'
+    settings: 'ss.v1.settings',
+    custom: 'ss.v1.custom'
   };
 
   const CATEGORIES = [
@@ -22,8 +23,34 @@
     { id: 'home', name: 'Family & Home', sub: 'Parents, chores & guests' },
     { id: 'kids', name: 'Kids & School', sub: 'Great with younger players' },
     { id: 'modern', name: 'Phones & Modern Life', sub: 'Apps, Wi-Fi & gadgets' },
-    { id: 'travel', name: 'Travel & Places', sub: 'Airports, holidays & landmarks' }
+    { id: 'travel', name: 'Travel & Places', sub: 'Airports, holidays & landmarks' },
+    { id: 'custom', name: 'Our Family', sub: 'Your own questions' }
   ];
+  const AUTO_POINTS = [36, 24, 15, 10, 7, 4, 3, 1];
+
+  /** Clean up user-written questions: 2–8 answers, points descending (auto if blank). */
+  function sanitizeCustom(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    const seen = new Set();
+    list.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const q = String(item.q || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+      if (q.length < 3) return;
+      let answers = (Array.isArray(item.a) ? item.a : [])
+        .map(p => [String((p && p[0]) || '').replace(/\s+/g, ' ').trim().slice(0, 32), parseInt(p && p[1], 10)])
+        .filter(p => p[0]);
+      if (answers.length < 2) return;
+      answers = answers.slice(0, 8);
+      if (answers.some(p => !(p[1] > 0))) answers = answers.map((p, i) => [p[0], p[1] > 0 ? p[1] : AUTO_POINTS[i]]);
+      answers.sort((x, y) => y[1] - x[1]);
+      let id = String(item.id || '').replace(/[^a-z0-9-]/gi, '').slice(0, 24);
+      if (!id || seen.has(id)) id = 'c-' + Math.random().toString(36).slice(2, 9);
+      seen.add(id);
+      out.push({ id: id, cat: 'custom', q: q, a: answers, qa: String(item.qa || '').trim().slice(0, 120) || undefined });
+    });
+    return out.slice(0, 200);
+  }
 
   const DEFAULTS = {
     teams: ['Falcons', 'Olives'],
@@ -101,7 +128,11 @@
 
   class Engine {
     constructor(bank, opts) {
-      this.bank = bank || { main: [], lightning: [] };
+      bank = bank || { main: [], lightning: [] };
+      this.baseMain = bank.main || [];
+      this.baseLightning = bank.lightning || [];
+      this.custom = sanitizeCustom(load(LS.custom, []));
+      this.rebuildBank();
       this.onChange = (opts && opts.onChange) || function () {};
       this.used = new Set(load(LS.used, []));
       this.history = load(LS.hist, []);
@@ -116,7 +147,24 @@
         this.s = freshState(settings);
         this.resumed = false;
       }
+    }
+
+    rebuildBank() {
+      this.bank = { main: this.baseMain.concat(this.custom), lightning: this.baseLightning };
       this.bankIndex = new Map(this.bank.main.concat(this.bank.lightning).map(q => [q.id, q]));
+    }
+
+    /** Replace the family's own questions (from the host's editor). */
+    setCustom(list) {
+      const before = this.custom.length;
+      this.custom = sanitizeCustom(list);
+      save(LS.custom, this.custom);
+      this.rebuildBank();
+      const st = this.s.settings;
+      if (this.custom.length > before && st.cats.indexOf('custom') < 0) st.cats = st.cats.concat('custom');
+      this.s.rev = (this.s.rev || 0) + 1;
+      this.persist();
+      this.onChange(this.s, [{ k: 'custom', n: this.custom.length }], this.s);
     }
 
     get state() { return this.s; }
@@ -186,7 +234,7 @@
       let catIds = Object.keys(byCat);
       const unplayed = catIds.filter(c => !playedCats.has(c));
       if (unplayed.length) catIds = unplayed;
-      const weights = catIds.map(c => (c === 'arab' ? 1.6 : 1));
+      const weights = catIds.map(c => (c === 'custom' ? 2.2 : c === 'arab' ? 1.6 : 1));
       let r = Math.random() * weights.reduce((a, b) => a + b, 0);
       let cat = catIds[0];
       for (let i = 0; i < catIds.length; i++) { r -= weights[i]; if (r <= 0) { cat = catIds[i]; break; } }
@@ -786,6 +834,8 @@
   Engine.CATEGORIES = CATEGORIES;
   Engine.DEFAULTS = DEFAULTS;
   Engine.sanitizeSettings = sanitizeSettings;
+  Engine.sanitizeCustom = sanitizeCustom;
+  Engine.AUTO_POINTS = AUTO_POINTS;
   Engine.multiplierFor = multiplierFor;
   Engine.lnTotal = lnTotal;
   Engine.LS = LS;

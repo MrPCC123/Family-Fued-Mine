@@ -18,7 +18,8 @@
   let META = {};
   let net = { online: false, display: 0, denied: false };
   let lastStateAt = 0;
-  const ui = { sheet: null, preview: false, lnText: {}, howto: false };
+  const ui = { sheet: null, preview: false, lnText: {}, howto: false, cedit: null, cform: blankForm() };
+  function blankForm() { return { q: '', a: Array.from({ length: 8 }, () => ['', '']) }; }
   const isLocal = !/^https?:$/.test(location.protocol) || SSParams.get('local') === '1';
 
   /* ------------------------------------------------------------------ */
@@ -115,8 +116,8 @@
       const view = VIEWS[S.screen] || VIEWS.lobby;
       $('#main').innerHTML = view();
       $('#foot').innerHTML = FOOTERS[S.screen] ? FOOTERS[S.screen]() : '';
+      if (ui.sheet) renderSheet();
     });
-    if (ui.sheet) renderSheet();
   }
 
   function renderScores() {
@@ -177,7 +178,8 @@
         '</div>' +
         '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
-        '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.map(catChip).join('') + '</div>' +
+        '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
+        '<div class="mt">' + btn('✎ Add our own family questions', 'data-ui="custom"', 'sm') + '</div>' +
         (stats.pool != null ? '<div class="note"><b>' + stats.fresh + '</b> of ' + stats.pool + ' questions in these topics haven\'t been played yet.</div>' : '') + '</div>' +
         '<div class="field"><div class="lbl">Bonus round</div>' + tgl('lightning', '⚡ Lightning Round', 'The winning team plays for a big finish', st.lightning) +
         (st.lightning ? '<div class="mt">' + seg('target', [[150, 'Goal 150'], [200, 'Goal 200'], [250, 'Goal 250']], st.target) + '</div><div class="mt">' + seg('times', [['15,20', '15s / 20s'], ['20,25', '20s / 25s'], ['25,30', '25s / 30s'], ['30,35', '30s / 35s']], st.times.join(',')) + '</div>' : '') +
@@ -407,6 +409,7 @@
   function renderSheet() {
     const el = $('#sheet');
     if (!S) { el.innerHTML = ''; return; }
+    if (ui.sheet === 'custom') { el.innerHTML = customSheet(); return; }
     const st = S.settings;
     const r = S.round;
     const onBoard = S.screen === 'board' && r;
@@ -446,9 +449,68 @@
         btn('⌂ Back to setup', 'data-c="lobby" data-confirm="Leave this game and go back to setup?"') + '</div>';
     }
     h += '<div class="sec"><div class="lbl">Questions</div>' +
+      btn('✎ Our own family questions (' + (META.custom || []).length + ')', 'data-ui="custom"') + '<div class="mt"></div>' +
       btn('Mark every question as unplayed', 'data-c="resetQuestions" data-confirm="Make all questions available again (including ones you\'ve played)?"', 'sm') +
       '<div class="note">' + (META.stats ? META.stats.main + ' main questions · ' + META.stats.lightning + ' lightning questions' : '') + '</div></div>';
     el.innerHTML = h;
+  }
+
+  function customSheet() {
+    const list = META.custom || [];
+    const f = ui.cform;
+    let h = '<div class="sheet-head"><h2>' + (ui.cedit ? 'Edit question' : 'Our own questions') + '</h2><button class="icon-btn" data-ui="close" aria-label="Close">✕</button></div>' +
+      '<p class="note">Write questions only your family would know! They are saved on the laptop and play under the topic <b>Our Family</b>. Put the most popular answer first — points are optional.</p>' +
+      '<div class="card">' +
+      '<div class="field" style="margin-top:0"><label for="cq">Question</label><input class="inp" id="cq" data-cf="q" maxlength="100" placeholder="e.g. Name something Teta always cooks" value="' + esc(f.q) + '" autocomplete="off"></div>' +
+      '<div class="field"><div class="lbl">Answers · points</div>';
+    for (let i = 0; i < 8; i++) {
+      h += '<div class="crow"><span class="cn">' + (i + 1) + '</span><input class="inp" id="ca' + i + '" data-cf="a' + i + '" maxlength="32" placeholder="' + (i < 2 ? 'Answer ' + (i + 1) : 'Optional') + '" value="' + esc(f.a[i][0]) + '" autocomplete="off">' +
+        '<input class="inp pts" id="cp' + i + '" data-cf="p' + i + '" inputmode="numeric" maxlength="2" placeholder="' + SSEngine.AUTO_POINTS[i] + '" value="' + esc(f.a[i][1]) + '"></div>';
+    }
+    h += '</div><div class="grid2 mt">' + btn(ui.cedit ? '✓ Save changes' : '＋ Add question', 'data-ui="csave"', 'gold') + btn(ui.cedit ? 'Cancel' : 'Clear', 'data-ui="cclear"') + '</div></div>';
+    h += '<div class="sec"><div class="lbl">Saved questions · ' + list.length + '</div>';
+    if (!list.length) h += '<p class="note">None yet — your first one will appear here.</p>';
+    list.slice().reverse().forEach(q => {
+      h += '<div class="citem"><div class="cq">' + esc(q.q) + '</div><div class="ca">' + q.a.map(p => esc(p[0]) + ' <b>' + p[1] + '</b>').join(' · ') + '</div>' +
+        '<div class="grid2 mt">' + btn('Edit', 'data-ui="cedit" data-id="' + esc(q.id) + '"', 'sm') + btn('Delete', 'data-ui="cdel" data-id="' + esc(q.id) + '"', 'sm') + '</div></div>';
+    });
+    h += '</div>';
+    return h;
+  }
+
+  function saveCustom(list, msg) {
+    link.send('cmd', { cmd: { c: 'customSave', list: list } });
+    if (msg) toast(msg);
+  }
+
+  function customAction(act, id) {
+    const list = (META.custom || []).slice();
+    if (act === 'csave') {
+      const f = ui.cform;
+      const q = f.q.trim();
+      const answers = f.a.filter(p => p[0].trim()).map(p => [p[0].trim(), parseInt(p[1], 10) || 0]);
+      if (q.length < 3) { toast('Write the question first'); return; }
+      if (answers.length < 2) { toast('Add at least 2 answers'); return; }
+      const item = { id: ui.cedit || undefined, q: q, a: answers };
+      const idx = ui.cedit ? list.findIndex(x => x.id === ui.cedit) : -1;
+      if (idx >= 0) list[idx] = item; else list.push(item);
+      saveCustom(list, ui.cedit ? 'Question updated ✓' : 'Question added ✓');
+      ui.cedit = null; ui.cform = blankForm();
+    } else if (act === 'cclear') {
+      ui.cedit = null; ui.cform = blankForm();
+    } else if (act === 'cedit') {
+      const q = list.find(x => x.id === id);
+      if (!q) return;
+      ui.cedit = id;
+      ui.cform = { q: q.q, a: Array.from({ length: 8 }, (_, i) => q.a[i] ? [q.a[i][0], String(q.a[i][1])] : ['', '']) };
+      const sheet = document.querySelector('.sheet'); if (sheet) sheet.scrollTop = 0;
+    } else if (act === 'cdel') {
+      const q = list.find(x => x.id === id);
+      if (!q || !window.confirm('Delete "' + q.q + '"?')) return;
+      saveCustom(list.filter(x => x.id !== id), 'Deleted');
+      if (ui.cedit === id) { ui.cedit = null; ui.cform = blankForm(); }
+    }
+    renderSheet();
   }
 
   function openSheet() { ui.sheet = 'menu'; renderSheet(); $('#sheetWrap').classList.add('open'); }
@@ -465,6 +527,8 @@
         case 'close': closeSheet(); break;
         case 'preview': ui.preview = !ui.preview; render(); break;
         case 'howto': ui.howto = !ui.howto; render(); break;
+        case 'custom': ui.sheet = 'custom'; renderSheet(); $('#sheetWrap').classList.add('open'); break;
+        case 'csave': case 'cclear': case 'cedit': case 'cdel': customAction(t.dataset.ui, t.dataset.id); break;
       }
       return;
     }
@@ -518,6 +582,12 @@
   document.addEventListener('input', e => {
     const t = e.target;
     if (t.dataset && t.dataset.lntext !== undefined && S && S.ln) ui.lnText[S.ln.player + '_' + t.dataset.lntext] = t.value;
+    if (t.dataset && t.dataset.cf) {
+      const k = t.dataset.cf;
+      if (k === 'q') ui.cform.q = t.value;
+      else if (k[0] === 'a') ui.cform.a[Number(k.slice(1))][0] = t.value;
+      else if (k[0] === 'p') { t.value = t.value.replace(/[^0-9]/g, ''); ui.cform.a[Number(k.slice(1))][1] = t.value; }
+    }
   });
   document.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target && e.target.dataset && e.target.dataset.lntext !== undefined && S && S.ln) {
