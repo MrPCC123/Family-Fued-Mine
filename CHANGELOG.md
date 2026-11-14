@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to Survey Showdown. Versions are git tags. Run `git log`
+for every commit.
+
+## [1.0.0] — 2026-11-14
+
+First complete release.
+
+### Game
+- Full survey-showdown format: face-off (first buzz, higher answer wins),
+  play or pass, strikes, steal, round multipliers (Classic ×1 ×1 ×2 ×3, Rising,
+  Simple), sudden-death tiebreaker, and a Lightning Round finale with timers,
+  duplicate-answer buzzer and a 150/200/250 goal.
+- Undo for every action, automatic save and resume after a refresh, and
+  manual fixes from the host menu (control, strikes, award points, adjust
+  scores, swap question, end game).
+
+### TV board
+- Modern blue-and-gold design on a fixed 1920×1080 stage that scales to any
+  screen (laptop to 4K) with no reflow. Only the answer tile flips on reveal.
+- Lobby with the host QR code, round intros, team score cards, bank, strike
+  boxes, phase bar, round progress, a big strike overlay, banners, toasts,
+  confetti and the winner screen.
+- Keyboard shortcuts for laptop-only play. Laptop Shift keys work as face-off
+  buzzers.
+- Settings panel: sound/volume, teams, rounds, scoring, topics, Lightning
+  options, QR, Arabic subtitles, buzzers and calmer animations.
+- Synthesized sound effects (no audio files) and screen wake lock.
+
+### Phone host
+- Scan the QR to host from a phone on the same Wi-Fi.
+- Contextual guidance for every step, a big right/wrong footer, all answers
+  with points, Lightning Round entry with answer chips, pass and no-match.
+- Menu with fixes, scores, TV and sound settings, and game controls.
+- "Our Family" editor for adding your own questions.
+
+### Players
+- Optional phone buzzers (`/buzz`): pick a team, buzz in, see who was first.
+
+### Questions
+- 196 main questions in 7 topics plus 66 Lightning Round questions.
+  International and family friendly, with easy ones about the UAE, Palestine
+  and Jordan.
+- Arabic subtitle for every question.
+- No repeats until the bank is used up, one topic per round where possible, and
+  overlap groups that keep near-duplicate questions out of the same game.
+
+### Infrastructure
+- `START GAME.bat` launcher that uses Node.js, Python or built-in PowerShell.
+- Zero-dependency servers with the same protocol. SSE where available,
+  automatic polling fallback, and a same-browser channel when there is no server.
+- Offline QR generator (verified with jsQR across versions 1–18).
+- Dev tools: question validator, engine game-flow tests and QR round-trip test.

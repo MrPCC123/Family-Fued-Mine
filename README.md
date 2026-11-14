@@ -1,0 +1,148 @@
+# Survey Showdown 🎤
+
+*"We asked 100 people…"* A family survey game for the big screen. Two teams, a
+host with a phone, and a board on the TV. It's built for game nights in the UAE,
+Palestine and Jordan, and works anywhere.
+
+- **TV board** that scales to any screen (laptop, 1080p or 4K) and never
+  reflows: only the answer tile flips when it's revealed
+- **Phone host:** scan a QR code and run the whole game from your phone. You see
+  every answer and the points, and you tap right or wrong
+- **262 questions:** 196 main and 66 Lightning Round questions. They're
+  international, family friendly, and include easy ones about the UAE, Palestine
+  and Jordan. Each has an optional **Arabic subtitle**
+- **Our Family questions:** add your own questions from the phone
+- **Phone buzzers** (optional): players buzz in at the face-off from their phones
+- **Lightning Round** bonus finale with a timer
+- **Undo everything**, resume after a refresh, and turn the sound on or off
+- Works **offline on your own Wi-Fi**. Nothing is uploaded anywhere
+
+---
+
+## Quick start
+
+1. **Double-click `START GAME.bat`.** A black window opens (that's the game
+   server, so keep it open) and the board opens in your browser.
+   - If Windows asks about the firewall, click **Allow** (private networks).
+2. **Connect the laptop to the TV** with HDMI. On the laptop, press
+   **Windows + P** and choose:
+   - **Duplicate**: simplest, the TV shows the same as the laptop.
+   - **Extend**: drag the browser window onto the TV. The laptop screen stays
+     free, which is useful if someone hosts from the laptop.
+3. Click the board once (this turns on sound) and press **F** for fullscreen.
+4. **The host scans the QR code** with their phone camera. The phone must be on
+   the **same Wi-Fi** as the laptop.
+5. On the phone: set the team names, rounds and topics, then **Start the game**.
+
+> No phone? Press **H** on the laptop to open the host panel in a window, or run
+> the whole game with the keyboard (press **?** to see the shortcuts).
+>
+> Opening `app/index.html` directly also works for laptop-only play. You just
+> won't get the phone QR code.
+
+---
+
+## How a round works
+
+| Step | What happens | Host taps |
+|---|---|---|
+| **Face-off** | One player from each team. The host reads the question and the first to buzz answers. | The team that buzzed, then their answer (or ✕) |
+| **Beat it?** | If it wasn't the #1 answer, the other player tries. The higher answer wins. | Answer or ✕ |
+| **Play or pass** | The face-off winner chooses to play the question or pass it. | ▶ Play / Pass |
+| **Playing** | That team keeps answering until the board is clear or they get 3 strikes. | Each correct answer, ✕ for wrong |
+| **Steal** | After 3 strikes the other team confers and gets **one** guess to steal all the points. | Their answer, or ✕ Steal failed |
+| **Round over** | The points go to the winner (×2 / ×3 in the last rounds). The host can reveal the leftover answers. | Reveal all, then Next round |
+
+**Tie at the end?** A sudden-death tiebreaker round (×3) is added automatically.
+
+**Lightning Round:** two players from the winning team answer 5 quick questions
+(20 s and 25 s). Player 2 can't repeat Player 1's answers (a buzzer sounds).
+Reach the goal (200 by default) to win.
+
+**The host is the judge.** If a player's answer means the same thing as one on
+the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
+
+---
+
+## Settings
+
+From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear):
+
+- Sound on/off and volume
+- Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
+- Question topics: Home & Heritage (UAE · Palestine · Jordan), Around the World,
+  Food & Drink, Family & Home, Kids & School, Phones & Modern Life,
+  Travel & Places and **Our Family** (your own)
+- Lightning Round on/off, goal (150/200/250) and timers
+- Arabic subtitles, laptop buzzers (Left Shift / Right Shift), phone buzzers,
+  calmer animations, and the small host QR in the corner of the board
+
+Questions you've played are remembered on the laptop, so you won't see repeats
+until you've gone through all of them. *Mark every question as unplayed* resets that.
+
+## Laptop keyboard shortcuts
+
+| Key | Action | Key | Action |
+|---|---|---|---|
+| `1`–`8` | Reveal answer | `X` | Wrong / strike |
+| `Left Shift` / `Right Shift` | Team buzzers | `←` `→` | Pick team |
+| `P` / `O` | Play / Pass | `Space` / `Enter` | Continue |
+| `R` | Reveal remaining | `Z` | Undo |
+| `W` | Swap question | `B` | Player-buzzer QR |
+| `F` | Fullscreen | `H` | Host panel on laptop |
+| `S` | Settings | `M` | Mute |
+| `Q` | Show/hide host QR | `?` | Help |
+
+Lightning Round: `Space` start/pause timer · `Enter` reveal next · `N` next player · `D` duplicate buzzer.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The phone can't connect | Make sure the phone and laptop are on the **same Wi-Fi** (not mobile data, not a guest network). Allow the firewall prompt. If the laptop has several networks, press **A** on the board to switch the QR address. |
+| "This host link is out of date" | Scan the QR on the TV again. |
+| No sound | Click the board once (browsers need a click first), check **M** (mute) and the TV volume. |
+| Board looks small or has bars | It keeps a 16:9 shape on purpose. Press **F** for fullscreen. |
+| Nothing happens when I double-click START GAME | Install [Node.js](https://nodejs.org) (best), or Python. Without either, it falls back to built-in Windows PowerShell automatically. |
+| I closed the black window | The game pauses. Double-click START GAME again; your game resumes where it was. |
+
+---
+
+## For developers
+
+```
+START GAME.bat      launcher: tries Node → Python → PowerShell
+server.js           local server, zero dependencies (Node 14+): static files + message relay (SSE)
+server.py           same API in Python 3 (standard library)
+server.ps1          same API in Windows PowerShell 5.1 (polling only)
+app/
+  index.html        TV board            js/display.js   rendering, effects, keyboard, settings
+  host.html         phone host          js/host.js      host controller UI
+  buzz.html         player buzzer
+  js/engine.js      game rules, undo history, save/resume (runs on the board = source of truth)
+  js/net.js         messaging: SSE + POST, polling fallback, same-browser BroadcastChannel
+  js/questions.js   question bank           js/questions-ar.js  Arabic subtitles
+  js/qr.js          offline QR generator    js/sound.js         synthesized sound effects
+  css/              common.css (tokens), display.css, host.css
+tools/              tests & validators (dev only)
+```
+
+- **Protocol:** `GET /api/info`, `GET /api/stream?role=&k=` (SSE),
+  `GET /api/poll?role=&k=&since=`, `POST /api/send?role=&k=`. Roles are
+  `display`, `host` and `buzzer`. The host key is in `.runtime/host-key.txt` and
+  is part of the QR code.
+- **Board layout:** a fixed 1920×1080 stage scaled with `transform`. Answer and
+  question text auto-shrink to fit their boxes.
+- **Questions:** edit `app/js/questions.js` (and add an Arabic line in
+  `questions-ar.js`). The `g` field groups near-duplicates so they never appear
+  in the same game.
+- **Tests:**
+  ```
+  cd tools && npm install   # once: installs jsQR for the QR test
+  npm test                  # QR round-trip, question validator, engine game-flow tests
+  ```
+
+History: see [CHANGELOG.md](CHANGELOG.md). Every change is a local git commit
+(`git log`), and releases are tagged (`git tag`).
