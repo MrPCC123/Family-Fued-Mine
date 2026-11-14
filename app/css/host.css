@@ -254,6 +254,13 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
 .final-card { text-align: center; padding: 24px 16px; }
 .final-card .trophy { font-size: 54px; }
 .final-card .w { font-size: 30px; font-weight: 900; color: var(--gold-400); margin-top: 6px; }
+@media (max-width: 370px) {
+  .h-title { display: none; }
+  .h-foot .undo { flex-basis: 70px; }
+  .h-foot .b.big { font-size: 17px; }
+  .ans .tx { font-size: 16px; }
+  .chips { grid-template-columns: 1fr; }
+}
 @media (min-width: 700px) {
   body.host { font-size: 17px; }
   .wrap { max-width: 640px; }

@@ -298,8 +298,16 @@
     renderPresence();
   }
 
+  const bootAt = Date.now();
   function renderPresence() {
     const ok = hostConnected();
+    const alt = $('#qrAlt');
+    if (alt && hostUrl() && !ok && Date.now() - bootAt > 45000) {
+      alt.innerHTML = 'Phone not connecting? Use the <b>same Wi-Fi</b>, and on the laptop allow the game in Windows Firewall (Private network).' +
+        (info.urls.length > 1 ? ' Or press <b>A</b> to try another address.' : '');
+    } else if (alt && hostUrl() && ok) {
+      alt.textContent = info.urls.length > 1 ? 'Press A to switch address (' + (info.idx + 1) + ' of ' + info.urls.length + ')' : '';
+    }
     const st = $('#qrStatus');
     if (st) {
       st.innerHTML = ok

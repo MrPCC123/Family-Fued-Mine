@@ -506,7 +506,7 @@
 
     lobby(s) {
       s.screen = 'lobby';
-      s.round = null; s.ln = null; s.winner = null; s.roundNo = 0; s.extra = 0; s.gameQ = [];
+      s.round = null; s.ln = null; s.winner = null; s.roundNo = 0; s.extra = 0; s.gameQ = []; s.endNow = false;
       s.teams = s.settings.teams.map(n => ({ name: n, score: 0 }));
     },
 
