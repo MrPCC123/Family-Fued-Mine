@@ -6,9 +6,13 @@ Palestine and Jordan, and works anywhere.
 
 - **TV board** that scales to any screen (laptop, 1080p or 4K) and never
   reflows: only the answer tile flips when it's revealed
-- **Phone host:** scan a QR code and run the whole game from your phone. You see
-  every answer and the points, and you tap right or wrong. On a tablet (or a
-  phone held sideways) the question and answers sit side by side
+- **Phone host:** scan a QR code and run the whole game from your phone (made for
+  iPhone, works on any phone). You see every answer and the points, and the phone
+  **walks you through each round in order**: who tapped first → their answer →
+  play or pass → answers and ✕ strikes → steal → points. Each step only shows its
+  own buttons, so the game can't get out of order. The screen stays on while you
+  host. On a tablet (or a phone held sideways) the question and answers sit side
+  by side
 - **426 questions:** 304 main and 122 Lightning Round questions. They're
   international, family friendly, and include easy ones about the UAE, Palestine
   and Jordan
@@ -33,8 +37,8 @@ Palestine and Jordan, and works anywhere.
 ## Quick start
 
 1. **Double-click `START GAME.bat`.** A black window opens (that's the game
-   server, so keep it open) and the board opens in a clean app window (Chrome
-   or Edge, with sound already on).
+   server, so keep it open) and the board opens as a normal tab in your web
+   browser.
    - If Windows asks about the firewall, click **Allow** (private networks).
 2. **Connect the laptop to the TV** with HDMI. On the laptop, press
    **Windows + P** and choose:
@@ -42,8 +46,9 @@ Palestine and Jordan, and works anywhere.
    - **Extend**: move the board window onto the TV (drag it, or press
      **Windows + Shift + →**). The laptop screen stays free, which is useful if
      someone hosts from the laptop.
-3. Press **F** for fullscreen. (If the board opened in a normal browser tab,
-   click it once first so the sound can play.)
+3. **Click the board once.** That turns on the sound and goes fullscreen
+   (browsers need one click before a page can play sound). **F** toggles
+   fullscreen any time.
 4. **The host scans the QR code** with their phone camera. The phone must be on
    the **same Wi-Fi** as the laptop.
 5. On the phone: set the team names, rounds and topics, then **Start the game**.
@@ -60,7 +65,7 @@ Palestine and Jordan, and works anywhere.
 
 | Step | What happens | Host taps |
 |---|---|---|
-| **Face-off** | One player from each team. The host reads the question and the first to buzz answers. | The team that buzzed, then their answer (or ✕) |
+| **Face-off** | One player from each team. The host reads the question and the first to tap (buzzer, table, hand: your rules) answers. | The team that tapped first, then their answer (or ✕) |
 | **Beat it?** | If it wasn't the #1 answer, the other player tries. The higher answer wins. | Answer or ✕ |
 | **Play or pass** | The face-off winner chooses to play the question or pass it. | ▶ Play / Pass |
 | **Playing** | That team keeps answering until the board is clear or they get 3 strikes. | Each correct answer, ✕ for wrong |
@@ -76,6 +81,11 @@ Reach the goal (200 by default) to win.
 **Countdown (optional):** during a face-off, the playing stage or a steal, the
 host can start a 10s or 20s countdown on the TV. A buzzer sounds at zero, and the
 host still decides what counts.
+
+**The phone keeps the order.** Answers can only be tapped once you've picked who
+tapped first, play or pass comes before any strikes, three ✕ always lead to the
+steal, and "Next round" only appears when the round is over. The step tracker at
+the top shows where you are.
 
 **The host is the judge.** If a player's answer means the same thing as one on
 the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
@@ -107,7 +117,7 @@ until you've gone through all of them. *Mark every question as unplayed* resets 
 | Key | Action | Key | Action |
 |---|---|---|---|
 | `1`–`8` | Reveal answer | `X` | Wrong / strike |
-| `Left Shift` / `Right Shift` | Team buzzers | `←` `→` | Pick team |
+| `Left Shift` / `Right Shift` | Team buzzers | `←` `→` | Who tapped first (face-off) |
 | `P` / `O` | Play / Pass | `Space` / `Enter` | Continue |
 | `R` | Reveal remaining | `Z` | Undo |
 | `W` | Swap question | `B` | Player-buzzer QR |
@@ -115,6 +125,9 @@ until you've gone through all of them. *Mark every question as unplayed* resets 
 | `S` | Settings | `M` | Mute |
 | `Q` | Show/hide host QR | `I` | How to play (for players) |
 | `A` | Switch QR network address | `?` | Help |
+
+Keys only work in order too: pressing an answer number before anyone tapped first
+does nothing, and the TV shows what to press instead.
 
 Lightning Round: `Space` start/pause timer · `Enter` reveal next · `N` next player · `D` duplicate buzzer.
 
@@ -127,6 +140,7 @@ Lightning Round: `Space` start/pause timer · `Enter` reveal next · `N` next pl
 | The phone can't connect | Make sure the phone and laptop are on the **same Wi-Fi** (not mobile data, not a guest network). Allow the firewall prompt. If the laptop has several networks, press **A** on the board to switch the QR address. |
 | "This host link is out of date" | Scan the QR on the TV again. |
 | No sound | Click the board once (browsers need a click first), check **M** (mute) and the TV volume. |
+| The host phone's screen keeps locking | In the host menu (☰), check **Keep the screen on** is switched on, and tap any button once after opening the page. |
 | Board looks small or has bars | It keeps a 16:9 shape on purpose. Press **F** for fullscreen. |
 | Nothing happens when I double-click START GAME | Install [Node.js](https://nodejs.org) (best), or Python. Without either, it falls back to built-in Windows PowerShell automatically. |
 | I closed the black window | The game pauses. Double-click START GAME again; your game resumes where it was. |
@@ -149,6 +163,7 @@ app/
   js/questions.js   question bank           js/questions-ar.js  Arabic question subtitles
   js/answers-ar.js  Arabic for every answer (by English text, plus per-question overrides)
   js/qr.js          offline QR generator    js/sound.js         synthesized sound effects & lobby music
+  media/keepawake.mp4  tiny silent clip that keeps the host phone's screen on (tools/make-keepawake.js)
   css/              common.css (tokens), display.css, host.css, fonts.css
   fonts/            bundled Outfit + Tajawal (SIL Open Font License)
 tools/              tests & validators (dev only)
@@ -158,9 +173,14 @@ tools/              tests & validators (dev only)
   `GET /api/poll?role=&k=&since=`, `POST /api/send?role=&k=`. Roles are
   `display`, `host` and `buzzer`. The host key is in `.runtime/host-key.txt` and
   is part of the QR code.
-- **Launcher:** the servers open the board with Chrome/Edge `--app` mode and
-  `--autoplay-policy=no-user-gesture-required` in a profile at
-  `.runtime/browser-profile` (pass `--plain` to use the default browser instead).
+- **Launcher:** `--open` opens the board as a normal tab in the default browser.
+- **Round order** is enforced twice: the engine refuses out-of-order commands
+  (no reveal or ✕ before a team is answering, none while deciding play or pass),
+  and the host page only renders the current step's buttons.
+- **Phones:** built for iPhone Safari (safe areas, no double-tap zoom, compact
+  layout for short screens). The Screen Wake Lock API needs https, so on the home
+  Wi-Fi the host page loops `media/keepawake.mp4` (hidden, from memory) to keep the
+  screen on.
 - **Board layout:** a fixed 1920×1080 stage scaled with `transform`. Answer and
   question text auto-shrink to fit their boxes.
 - **Questions:** edit `app/js/questions.js` (and add an Arabic line in
@@ -177,8 +197,8 @@ tools/              tests & validators (dev only)
   ```
   The end-to-end test starts a real server on a spare port with a temporary data
   folder, opens the board and a phone-sized host page in headless Chrome, and
-  plays a whole game (face-off, strikes, steal, undo, Arabic, countdown, picker,
-  Lightning Round, winner screen, phone buzzer). Screenshots land in
+  plays a whole game (round order, iPhone screen sizes, face-off, strikes, steal,
+  undo, Arabic, countdown, picker, Lightning Round, winner screen, phone buzzer). Screenshots land in
   `tools/e2e-shots/`.
 
 History: see [CHANGELOG.md](CHANGELOG.md). Every change is a local git commit

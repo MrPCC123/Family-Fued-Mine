@@ -3,6 +3,47 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.1.0] — 2026-11-15
+
+From the first real game night: the host phone now runs every round in order.
+
+### Fixed
+- **The round could get out of order.** During the face-off, answers could be
+  revealed before anyone had picked which team tapped first. Those reveals counted
+  for no team, so ✕ stopped counting as strikes and the question never ended. The
+  game now refuses anything out of order: no answers or ✕ until a team is
+  answering, none while the face-off winner decides play or pass, and reveal-all
+  only after the round.
+- The laptop's ← / → keys no longer change the playing team mid-round. They only
+  pick who tapped first. A key pressed out of order now shows what to press
+  instead.
+- The PowerShell server printed the phone address as `http://1:…` when the laptop
+  had a single network address. The QR code was unaffected.
+- The Python server could refuse a connection when a page loaded many files at
+  once, leaving the board without a script until refreshed.
+
+### New
+- **Step-by-step host:** a tracker at the top (Face-off → Play / pass → Playing →
+  Steal → Points). Each step shows one clear instruction, answers you can tap only
+  when a tap counts, and only that step's buttons. For example, step 1 is just
+  "who tapped first?" with one button per team.
+- **Opens in your normal browser:** START GAME opens the board as a regular browser
+  tab instead of a separate app window. Click the board once for sound and
+  fullscreen.
+- **Made for iPhone:** a compact layout for Safari's short screen (the step and
+  the first answers fit without scrolling, even on an iPhone SE). Fast taps no
+  longer zoom the page, buttons give press feedback, and the layout clears the
+  notch when the phone is held sideways. The screen stays on while hosting
+  (switch in the host menu).
+- When the round moves to a new step, the phone scrolls the new instructions back
+  into view.
+
+### Testing
+- Engine tests replay the game-night bug (30 tests).
+- The end-to-end test checks the round order on the phone and the TV, plus iPhone
+  14 and iPhone SE screen sizes. All 19 steps pass on the Node, Python and
+  PowerShell servers.
+
 ## [3.0.0] — 2026-11-14
 
 Round 3: bilingual board, tablet host, and a full end-to-end test.
