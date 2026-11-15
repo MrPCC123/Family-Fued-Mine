@@ -150,6 +150,23 @@ test('face-off: both miss twice → misses counted, still back to buzz', () => {
   assert.strictEqual(g.eng.dispatch({ c: 'reveal', i: 0 }), false);
 });
 
+test('step key: changes between steps, not with reveals or strikes inside a step', () => {
+  const g = newGame({ rounds: 3 });
+  const K = () => g.ctx.SSEngine.stepKey(g.s());
+  const keys = [];
+  g.eng.dispatch({ c: 'start' }); keys.push(K());           // intro
+  g.eng.dispatch({ c: 'show' }); keys.push(K());            // face-off: who tapped first
+  g.eng.dispatch({ c: 'buzz', team: 0 }); keys.push(K());   // face-off: answering
+  g.eng.dispatch({ c: 'reveal', i: 2 }); keys.push(K());    // face-off: the other team's try
+  g.eng.dispatch({ c: 'wrong' }); keys.push(K());           // play or pass
+  g.eng.dispatch({ c: 'decide', play: true }); const play = K(); keys.push(play);
+  assert.strictEqual(new Set(keys).size, keys.length, 'every step has its own key');
+  g.eng.dispatch({ c: 'reveal', i: 0 }); g.eng.dispatch({ c: 'wrong' }); g.eng.dispatch({ c: 'wrong' });
+  assert.strictEqual(K(), play, 'reveals and strikes stay in the playing step');
+  g.eng.dispatch({ c: 'wrong' });
+  assert.notStrictEqual(K(), play, 'the 3rd strike moves on to the steal');
+});
+
 test('player buzzer only counts the first press', () => {
   const g = newGame();
   g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
@@ -467,6 +484,11 @@ test('settings are sanitised', () => {
   assert.ok(st.teams[1].length <= 22);
   assert.strictEqual(st.cats.length, g.ctx.SSEngine.CATEGORIES.length);
   assert.strictEqual(st.volume, 1);
+  assert.strictEqual(st.strikeSound, 'beep', 'default ✕ sound');
+  g.eng.dispatch({ c: 'settings', settings: { strikeSound: 'uhoh' } });
+  assert.strictEqual(g.s().settings.strikeSound, 'uhoh');
+  g.eng.dispatch({ c: 'settings', settings: { strikeSound: 'horror' } });
+  assert.strictEqual(g.s().settings.strikeSound, 'beep', 'unknown ✕ sound falls back to the default');
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}`);

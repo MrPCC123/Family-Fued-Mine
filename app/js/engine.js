@@ -69,8 +69,10 @@
     arabic: false,            // Arabic subtitle under each question (when available)
     keyBuzzers: true,         // laptop Left Shift / Right Shift act as face-off buzzers
     phoneBuzzers: false,      // players can use their phones as buzzers
-    reduceMotion: false
+    reduceMotion: false,
+    strikeSound: 'beep'       // the ✕ sound: beep (beep-beeep) | uhoh | bonk
   };
+  const STRIKE_SOUNDS = ['beep', 'uhoh', 'bonk'];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -102,6 +104,7 @@
     s.volume = clamp(Number(s.volume), 0, 1);
     if (isNaN(s.volume)) s.volume = DEFAULTS.volume;
     ['music', 'showQR', 'arabic', 'keyBuzzers', 'phoneBuzzers', 'reduceMotion'].forEach(k => { s[k] = !!s[k]; });
+    if (STRIKE_SOUNDS.indexOf(s.strikeSound) < 0) s.strikeSound = DEFAULTS.strikeSound;
     return s;
   }
 
@@ -908,6 +911,20 @@
     }
   };
 
+  /**
+   * Which step of the game this is (not how many answers/strikes). The host stamps each
+   * tap with the step it saw; the board refuses a tap made on a screen that was already
+   * out of date (e.g. a 4th ✕ that arrives after the 3rd already started the steal).
+   */
+  function stepKey(s) {
+    if (!s) return '';
+    const r = s.round;
+    if (s.screen === 'board' && r) return ['board', r.no, r.qid, r.phase, r.faceoff.step, r.faceoff.tries.length, r.faceoff.misses || 0].join(':');
+    if (s.screen === 'intro' && r) return ['intro', r.no, r.qid].join(':');
+    if (s.screen === 'lightning' && s.ln) return ['ln', s.ln.player, s.ln.stage, s.ln.done ? 1 : 0].join(':');
+    return s.screen + ':' + (s.startedAt || 0);
+  }
+
   // One-tap setups for the host's setup screen
   Engine.PRESETS = {
     quick: { label: 'Quick', sub: '3 rounds · ~15 min', settings: { rounds: 3, scoring: 'classic', lightning: true } },
@@ -918,11 +935,13 @@
   Engine.EMBLEMS = ['🦅', '🫒', '🐪', '🌴', '🦁', '🐎', '⭐', '🌙', '🔥', '☕', '💎', '🏆'];
   Engine.CATEGORIES = CATEGORIES;
   Engine.DEFAULTS = DEFAULTS;
+  Engine.STRIKE_SOUNDS = STRIKE_SOUNDS;
   Engine.sanitizeSettings = sanitizeSettings;
   Engine.sanitizeCustom = sanitizeCustom;
   Engine.AUTO_POINTS = AUTO_POINTS;
   Engine.multiplierFor = multiplierFor;
   Engine.lnTotal = lnTotal;
+  Engine.stepKey = stepKey;
   Engine.LS = LS;
   global.SSEngine = Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

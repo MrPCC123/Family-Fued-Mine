@@ -182,6 +182,14 @@
       <p class="rules-foot">The host is the judge — if your answer means the same thing, it counts!</p>
     </div>
   </div>
+  <div class="modal-wrap open passive-wrap" id="passiveWrap" hidden>
+    <div class="modal passive">
+      <div class="passive-ic">⏸</div>
+      <h2>This board is paused</h2>
+      <p class="lead">Another game board is open, and the host's phone is using that one. Close this window, or use this one instead.</p>
+      <div class="actions"><button class="btn gold" id="takeOver">Use this board</button></div>
+    </div>
+  </div>
   <div class="modal-wrap" id="helpWrap">
     <div class="modal help">
       <button class="close-x" data-close="help" aria-label="Close">✕</button>
@@ -193,7 +201,7 @@
         <div><kbd>X</kbd><span>Wrong answer / strike</span></div>
         <div><kbd>Left Shift</kbd><span>Team 1 buzzer (face-off)</span></div>
         <div><kbd>Right Shift</kbd><span>Team 2 buzzer (face-off)</span></div>
-        <div><kbd>←</kbd> <kbd>→</kbd><span>Pick team (buzz / control)</span></div>
+        <div><kbd>←</kbd> <kbd>→</kbd><span>Who tapped first (face-off)</span></div>
         <div><kbd>P</kbd> / <kbd>O</kbd><span>Face-off winner plays / passes</span></div>
         <div><kbd>Space</kbd> / <kbd>Enter</kbd><span>Continue (next step)</span></div>
         <div><kbd>R</kbd><span>Reveal remaining answers</span></div>

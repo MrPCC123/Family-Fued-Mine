@@ -23,34 +23,108 @@
   const isLocal = !/^https?:$/.test(location.protocol) || SSParams.get('local') === '1';
 
   /* ------------------------------------------------------------------ */
+  /* sync with the TV board
+   * - follow ONE board: the newest one (an old window left open can't interfere)
+   * - ignore updates that arrive late or out of order (per-board sequence number)
+   * - every tap has an id and waits for the board to confirm it; unconfirmed taps are
+   *   resent (the board applies an id once), and the connection is rebuilt if needed
+   * - a heartbeat (ping → pong) notices a silently dead connection within seconds  */
+  const HOST_ID = Math.random().toString(36).slice(2, 8);
+  const boards = new Map();      // board id -> { boot, seen }
+  let active = null;             // the board this phone follows
+  let lastSeq = 0;               // newest update applied from that board
+  let lastBoardAt = 0;           // last sign of life from that board
+  let cmdNo = 0;
+  let pending = null;            // the tap waiting for the board's confirmation
+  let lastGiveUp = null;         // (for the tests) the last tap the board never confirmed
+
+  function noteBoard(id, boot) {
+    if (!id) return;
+    boards.set(id, { boot: Number(boot) || 0, seen: Date.now() });
+    pickBoard();
+  }
+  /** Follow the newest board that is still alive (answered within the last 8 s). */
+  function pickBoard() {
+    const now = Date.now();
+    let best = null;
+    boards.forEach((b, k) => {
+      if (now - b.seen > 8000) { boards.delete(k); return; }      // closed or gone: forget it
+      if (!best || b.boot > boards.get(best).boot) best = k;
+    });
+    if (best && best !== active) {
+      const had = active;
+      active = best; lastSeq = 0;
+      if (pending) pending.cmd.to = active;                      // a tap in flight goes to the new board
+      if (had) { toast('Using the newest game board'); link.send('hello', { to: active }); }
+    }
+  }
+  function boardCount() { pickBoard(); return boards.size; }
+
   const link = new SSLink('host', {
     onMessage: m => {
+      if (m.type === 'bye') {                                      // a board window is closing
+        boards.delete(m.board);
+        pickBoard();
+        return;
+      }
+      if (m.type === 'pong') {
+        noteBoard(m.board, m.boot);
+        if (m.board === active) {
+          lastBoardAt = Date.now();
+          if (m.seq > lastSeq) link.send('hello', { to: active });    // we missed an update: ask again
+        }
+        return;
+      }
       if (m.type === 'state' && m.state) {
+        const meta = m.meta || {};
+        if (meta.board) {
+          noteBoard(meta.board, meta.boot);
+          if (meta.board !== active) return;                          // another (older) board
+          if (!(meta.seq > lastSeq)) return;                          // late or out of order
+          lastSeq = meta.seq;
+        }
+        lastBoardAt = Date.now();
         const first = !S;
-        S = m.state; META = m.meta || {}; lastStateAt = Date.now();
+        S = m.state; META = meta; lastStateAt = Date.now();
+        settle(meta);
         // Only rebuild the screen when something besides the clock changed — rebuilding
         // every second would swallow taps that land mid-redraw (Lightning Round!).
         const sig = stateSig(S, META);
-        if (sig === lastSig) { updateClock(); renderStatus(); return; }
+        if (sig === lastSig) { updateClock(); renderStatus(); markBusy(); return; }
         lastSig = sig;
         render();
         if (first) toast('Connected to the TV ✓');
       }
     },
     onStatus: st => { net = st; renderStatus(); },
-    onConnect: () => link.send('hello')
+    onConnect: () => link.send('hello', active ? { to: active } : {})
   });
   link.send('hello');
   const helloTimer = setInterval(() => { if (!S) link.send('hello'); else clearInterval(helloTimer); }, 1500);
-  setInterval(() => link.send('ping'), 4000);
+  // heartbeat: the board answers every ping; silence means the connection died
+  setInterval(() => {
+    if (document.hidden) return;
+    pickBoard();                                   // a board that stopped answering is dropped
+    link.send('ping', { active: active });
+    if (S && Date.now() - lastBoardAt > 9000) { link.reconnect(); link.send('hello', active ? { to: active } : {}); }
+  }, 3000);
   setInterval(renderStatus, 3000);
+  // back from the lock screen / another app: always start a fresh connection
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) return;
+    link.reconnect();
+    link.send('hello', active ? { to: active } : {});
+  });
 
   let lastSig = null;
+  // read-only handle for the automated tests (tools/test-host.js)
+  window.SSHost = { get state() { return S; }, get busy() { return !!pending || queue.length > 0; }, get active() { return active; }, get boards() { return boardCount(); }, get pending() { return pending ? { cmd: pending.cmd, tries: pending.tries } : null; }, get queued() { return queue.length; }, get lastGiveUp() { return lastGiveUp; }, get net() { return { sent: link.sent || 0, errors: link.sendErrors || 0, lastError: link.lastSendError || '', mode: link.status.mode, es: link.es ? link.es.readyState : null }; }, get lastSeq() { return lastSeq; }, link: link };
   function stateSig(st, meta) {
     const copy = Object.assign({}, st, { rev: 0 });
     if (st.ln) copy.ln = Object.assign({}, st.ln, { timer: Object.assign({}, st.ln.timer, { left: 0, endsAt: 0 }) });
     if (st.clock) copy.clock = Object.assign({}, st.clock, { left: 0, endsAt: 0 });
-    return JSON.stringify(copy) + '|' + JSON.stringify(meta || {});
+    const m = Object.assign({}, meta, { seq: 0, acks: 0, stale: 0 });   // bookkeeping, not content
+    return JSON.stringify(copy) + '|' + JSON.stringify(m);
   }
   function updateClock() {
     if (S && S.clock) document.querySelectorAll('.clockrow .clk').forEach(el => { el.textContent = '⏱ ' + S.clock.left + 's'; });
@@ -62,23 +136,88 @@
     });
   }
 
-  // An accidental double tap must not count twice (e.g. two strikes).
+  // Game taps carry the step they were made on; the board refuses them if the game has
+  // already moved on (a stale screen, the laptop keyboard, the Lightning clock running out).
+  const STEP_BOUND = new Set(['show', 'next', 'buzz', 'reveal', 'wrong', 'decide', 'revealAll',
+    'lnTimer', 'lnAnswer', 'lnPass', 'lnClear', 'lnReveal', 'lnNext', 'lnSwap', 'clock', 'swap']);
+
+  // One tap at a time, in order: a tap made while the previous one is still unconfirmed
+  // waits its turn (~0.1s on Wi-Fi). It keeps the step it was made on, so if the earlier
+  // tap moved the game on, the board refuses it instead of applying it to the wrong step.
+  // An accidental double tap on the same button is dropped.
   let lastCmd = '', lastCmdAt = 0;
+  const queue = [];
   function send(c, extra) {
     const sig = c + JSON.stringify(extra || {});
     const now = Date.now();
     if (sig === lastCmd && now - lastCmdAt < 350) return;   // a real double tap lands within ~0.3s
+    if (queue.length >= 4) { nudgeBusy(); return; }         // the TV isn't keeping up: don't pile up taps
     lastCmd = sig; lastCmdAt = now;
     if (navigator.vibrate) { try { navigator.vibrate(c === 'wrong' ? [35, 50, 35] : 12); } catch (e) { /* ignore */ } }
-    link.send('cmd', { cmd: Object.assign({ c: c }, extra || {}) });
+    const cmd = Object.assign({ c: c, id: HOST_ID + '.' + (++cmdNo) }, extra || {});
+    if (S && STEP_BOUND.has(c)) cmd.at = SSEngine.stepKey(S);
+    queue.push(cmd);
+    pump();
   }
-  function setSettings(patch) { link.send('cmd', { cmd: { c: 'settings', settings: patch } }); }
+  function pump() {
+    if (pending || !queue.length) return;
+    const cmd = queue.shift();
+    if (active) cmd.to = active;
+    pending = { cmd: cmd, tries: 0, timer: 0 };
+    transmit();
+  }
+  function transmit() {
+    pending.tries++;
+    link.send('cmd', { cmd: pending.cmd });
+    clearTimeout(pending.timer);
+    pending.timer = setTimeout(retry, pending.tries === 1 ? 1500 : 2500);
+    markBusy();
+  }
+  function retry() {
+    if (!pending) return;
+    if (pending.tries >= 4) {                       // ~9 s without an answer: give the screen back
+      lastGiveUp = pending.cmd;
+      pending = null; queue.length = 0; markBusy();
+      toast('The TV isn\'t answering. Check the game is still open on the laptop.');
+      return;
+    }
+    if (pending.tries >= 2) link.reconnect();      // the connection may be dead: rebuild it
+    link.send('hello', active ? { to: active } : {});
+    transmit();                                     // same id: the board applies it only once
+  }
+  /** A state update arrived: is our tap confirmed (or refused as out of date)? */
+  function settle(meta) {
+    if (!pending) return;
+    const id = pending.cmd.id;
+    const acked = !meta.board || (meta.acks || []).indexOf(id) >= 0;   // an older board without acks: any update counts
+    if (!acked) return;
+    clearTimeout(pending.timer);
+    pending = null;
+    if ((meta.stale || []).indexOf(id) >= 0) {
+      // the game moved on before this tap: drop the rest of the queue too (made on the same old screen)
+      queue.length = 0;
+      toast('The game had already moved on. Check the screen and tap again.');
+    }
+    markBusy();
+    pump();
+  }
+  function markBusy() { document.body.classList.toggle('busy', !!pending || queue.length > 0); renderStatus(); }
+  function nudgeBusy() {
+    document.body.classList.remove('nudge'); void document.body.offsetWidth; document.body.classList.add('nudge');
+  }
+  /** Settings and other messages that don't need a confirmation (still sent to our board only). */
+  function direct(cmd) {
+    if (active) cmd.to = active;
+    link.send('cmd', { cmd: cmd });
+  }
+  function setSettings(patch) { direct({ c: 'settings', settings: patch }); }
 
   /* ------------------------------------------------------------------ */
+  // Trust the heartbeat, not the connection's own "open" flag: a phone can keep a dead
+  // connection looking open. The board answers a ping every 3 s.
   function tvConnected() {
     if (!S) return false;
-    if (net.online && net.display > 0) return true;
-    return Date.now() - lastStateAt < 15000;
+    return Date.now() - lastBoardAt < 10000;
   }
 
   function renderStatus() {
@@ -92,9 +231,14 @@
       $('#coverText').innerHTML = 'Scan the QR code on the TV again to reconnect.';
       return;
     }
-    if (tvConnected()) {
+    if (pending && pending.tries > 1) {             // a tap is being resent
+      dot.className = 'sdot';
+      txt.textContent = 'Syncing with the TV…';
+      cover.hidden = true;
+    } else if (tvConnected()) {
       dot.className = 'sdot ok';
-      txt.textContent = (net.display || 0) > 1 ? '⚠ ' + net.display + ' boards open' : 'TV connected';
+      const n = Math.max(boardCount(), 0);
+      txt.textContent = n > 1 ? '⚠ ' + n + ' boards open: using the newest' : 'TV connected';
       cover.hidden = true;
     } else {
       dot.className = 'sdot';
@@ -614,6 +758,7 @@
       tgl('sound', 'Sound effects', 'Played through the TV', st.sound) +
       tgl('music', 'Lobby music', 'Soft music on the welcome & winner screens', st.music) +
       '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol2" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div>' +
+      '<div class="note" style="margin:12px 0 6px">✕ sound (wrong answer): tap one to hear it on the TV</div>' + seg('strikeSound', [['beep', 'Beep-beep'], ['uhoh', 'Uh-oh'], ['bonk', 'Bonk-bonk']], st.strikeSound) +
       tgl('showQR', 'Show host QR on the board', 'Small code in the corner during play', st.showQR) +
       tgl('keyBuzzers', 'Laptop buzzers', 'Left Shift = ' + T(0) + ', Right Shift = ' + T(1), st.keyBuzzers) +
       tgl('phoneBuzzers', 'Phone buzzers for players', (META.buzzers ? META.buzzers + ' connected' : 'Players scan a QR to get a buzzer'), st.phoneBuzzers) +
@@ -659,7 +804,7 @@
   }
 
   function saveCustom(list, msg) {
-    link.send('cmd', { cmd: { c: 'customSave', list: list } });
+    direct({ c: 'customSave', list: list });
     if (msg) toast(msg);
   }
 
@@ -731,6 +876,7 @@
       const k = t.dataset.set, v = t.dataset.val;
       if (k === 'times') setSettings({ times: v.split(',').map(Number) });
       else setSettings({ [k]: /^\d+$/.test(v) ? Number(v) : v });
+      if (k === 'strikeSound') direct({ c: 'testSound', name: 'strike', style: v });   // hear it on the TV
       return;
     }
     if (t.dataset.tg) { const k = t.dataset.tg; setSettings({ [k]: !S.settings[k] }); return; }
@@ -778,7 +924,7 @@
       send('lnName', { p: Number(t.dataset.lnname), name: t.value });
     } else if (t.id === 'vol' || t.id === 'vol2') {
       setSettings({ volume: Number(t.value) / 100 });
-      link.send('cmd', { cmd: { c: 'testSound', name: 'click' } });
+      direct({ c: 'testSound', name: 'click' });
     }
   });
   document.addEventListener('input', e => {

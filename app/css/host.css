@@ -406,3 +406,9 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
   .h-foot .b.big { min-height: 56px; font-size: 18px; }
   main { padding-bottom: calc(108px + env(safe-area-inset-bottom)); }
 }
+
+/* waiting for the TV to confirm a tap: dim the controls only if it takes a moment */
+#foot .main, #main .answers, #main .step-card { transition: opacity 0.12s; }
+body.busy #foot .main, body.busy #main .answers, body.busy #main .step-card { opacity: 0.55; transition-delay: 0.25s; }
+body.nudge #foot .main { animation: hnudge 0.28s; }
+@keyframes hnudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }

@@ -118,6 +118,46 @@
 
   function hostConnected() { return (netStatus.host || 0) > 0 || Date.now() - lastHostAt < 12000; }
 
+  /* ---- host ↔ board sync ----
+   * Every board page has an id. The host follows the newest board only and addresses its
+   * taps to it; each tap has an id, so a resent tap is applied once and just confirmed
+   * again; and each tap carries the step the host saw, so a tap made on an out-of-date
+   * screen is refused instead of landing in the wrong step. Every state update lists the
+   * taps it confirms (acks) and the ones it refused (stale). */
+  const BOARD = { id: Math.random().toString(36).slice(2, 10), boot: Date.now(), seq: 0, done: new Map(), acks: [], stale: [], passive: false, otherPings: 0 };
+  const remember = (list, id, max) => { list.push(id); if (list.length > max) list.shift(); };
+
+  function hostCommand(cmd) {
+    if (cmd.to) {
+      if (cmd.to !== BOARD.id) { setPassive(true); return; }             // meant for another board
+      setPassive(false);
+    } else if (BOARD.passive) return;                                    // unaddressed: only the board in charge obeys
+    if (cmd.id) {
+      if (BOARD.done.has(cmd.id)) { broadcast(); return; }                // a resend: already applied, confirm again
+      BOARD.done.set(cmd.id, Date.now());
+      if (BOARD.done.size > 500) BOARD.done.delete(BOARD.done.keys().next().value);
+      remember(BOARD.acks, cmd.id, 40);
+    }
+    if (cmd.at !== undefined && cmd.at !== SSEngine.stepKey(engine.state)) {   // tapped on an out-of-date screen
+      if (cmd.id) remember(BOARD.stale, cmd.id, 20);
+      broadcast();
+      return;
+    }
+    runCommand(cmd);
+    broadcast();                                                           // always confirm (coalesced)
+  }
+
+  // closing this window: tell the phone right away, so it switches to another open board
+  window.addEventListener('pagehide', () => { try { link.send('bye', { board: BOARD.id }, { keepalive: true }); } catch (e) { /* closing */ } });
+
+  /** Another board is in charge (the host follows the newest one): pause this one. */
+  function setPassive(on) {
+    if (BOARD.passive === on) return;
+    BOARD.passive = on;
+    $('#passiveWrap').hidden = !on;
+    if (on) closeModals();
+  }
+
   function onMessage(m) {
     if (m.from === 'host') {
       const wasConnected = hostConnected();
@@ -125,11 +165,17 @@
       if (!wasConnected) { renderPresence(); toast('📱 Host connected'); SSSound.play('chime'); }
     }
     switch (m.type) {
-      case 'hello': broadcast(); break;
-      case 'ping': renderPresence(); break;
-      case 'cmd': if (m.from === 'host') runCommand(m.cmd || {}); break;
+      case 'hello': if (!m.to || m.to === BOARD.id) broadcast(); break;
+      case 'ping':
+        renderPresence();
+        // a heartbeat back, so the host notices a dead connection within seconds
+        link.send('pong', { board: BOARD.id, boot: BOARD.boot, seq: BOARD.seq });
+        if (m.active && m.active !== BOARD.id) { if (++BOARD.otherPings >= 2) setPassive(true); }
+        else if (m.active === BOARD.id) { BOARD.otherPings = 0; setPassive(false); }
+        break;
+      case 'cmd': if (m.from === 'host') hostCommand(m.cmd || {}); break;
       case 'buzz':
-        if (engine.state.settings.phoneBuzzers && (m.team === 0 || m.team === 1)) engine.dispatch({ c: 'buzz', team: m.team, player: true });
+        if (!BOARD.passive && engine.state.settings.phoneBuzzers && (m.team === 0 || m.team === 1)) engine.dispatch({ c: 'buzz', team: m.team, player: true });
         break;
       default: break;
     }
@@ -142,7 +188,7 @@
       case 'buzzQR': toggleBuzzQR(cmd.show); return;
       case 'rules': toggleRules(cmd.show); return;
       case 'hardReset': engine.hardReset(); return;
-      case 'testSound': SSSound.unlock(); SSSound.play(cmd.name || 'reveal'); return;
+      case 'testSound': SSSound.unlock(); SSSound.play(cmd.name || 'reveal', cmd.name === 'strike' ? (cmd.style || engine.state.settings.strikeSound) : undefined); return;
       case 'fullscreen': toggleFullscreen(); return;
       case 'help': openModal('help'); return;
       default: {
@@ -178,7 +224,10 @@
       bQueued = false;
       link.send('state', {
         state: engine.state,
-        meta: { canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), rules: $('#rulesWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0, boards: netStatus.display || 1, record: gameRecord().table }
+        meta: {
+          board: BOARD.id, boot: BOARD.boot, seq: ++BOARD.seq, acks: BOARD.acks.slice(), stale: BOARD.stale.slice(),
+          canUndo: engine.canUndo, stats: engine.stats(), hostUrl: hostUrl(), server: info.server, soundReady: SSSound.ready, custom: engine.custom, buzzQR: $('#buzzWrap').classList.contains('open'), rules: $('#rulesWrap').classList.contains('open'), buzzers: netStatus.buzzer || 0, boards: netStatus.display || 1, record: gameRecord().table
+        }
       });
     });
   }
@@ -756,8 +805,8 @@
           if (f.stagger) later(f.stagger * 280, () => SSSound.play('late'));
           else SSSound.play(f.late ? 'late' : f.top ? 'top' : 'reveal');
           break;
-        case 'strike': SSSound.play('strike'); showX(f.n); break;
-        case 'x': SSSound.play('strike'); showX(1); break;
+        case 'strike': SSSound.play('strike', s.settings.strikeSound); showX(f.n); break;
+        case 'x': SSSound.play('strike', s.settings.strikeSound); showX(1); break;
         case 'buzz':
           SSSound.play('buzz', f.team); flashTeam(f.team);
           banner(f.player ? 'BUZZED IN FIRST' : 'FACE-OFF', T(f.team), 'What\'s your answer?', { dur: 1.8 });
@@ -883,8 +932,8 @@
     if (want) openModal('buzz'); else $('#buzzWrap').classList.remove('open');
     broadcast();
   }
-  function closeModals() { $$('.modal-wrap').forEach(m => m.classList.remove('open')); }
-  function modalOpen() { return $$('.modal-wrap').some(m => m.classList.contains('open')); }
+  function closeModals() { $$('.modal-wrap:not(.passive-wrap)').forEach(m => m.classList.remove('open')); }
+  function modalOpen() { return $$('.modal-wrap:not(.passive-wrap)').some(m => m.classList.contains('open')); }
 
   function renderSettings() {
     const s = engine.state, st = s.settings, stats = engine.stats();
@@ -901,6 +950,7 @@
       '<div class="set-row"><div class="lbl">Sound</div>' + tg('sound', 'Sound effects', 'Buzzers, dings and music stings') + '</div>' +
       '<div class="set-row"><div class="lbl">Music</div>' + tg('music', 'Lobby music', 'Soft music on the welcome and winner screens') + '</div>' +
       '<div class="set-row"><div class="lbl">Volume · ' + Math.round(st.volume * 100) + '%</div><input class="range" type="range" min="0" max="100" step="5" id="setVol" value="' + Math.round(st.volume * 100) + '"><div class="seg"><button data-act="testSound">▶ Test sound</button></div></div>' +
+      '<div class="set-row"><div class="lbl">✕ sound (wrong answer)</div>' + seg('strikeSound', [['beep', 'Beep-beep'], ['uhoh', 'Uh-oh'], ['bonk', 'Bonk-bonk']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Rounds per game</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic ×1 ×2 ×3'], ['rising', 'Rising'], ['flat', 'All ×1']]) + '</div>' +
       '<div class="set-row full"><div class="lbl">Question topics · ' + stats.fresh + ' of ' + stats.pool + ' not played yet</div><div class="seg">' +
@@ -938,6 +988,7 @@
       const k = t.dataset.seg, v = t.dataset.val;
       if (k === 'times') setSetting({ times: v.split(',').map(Number) });
       else setSetting({ [k]: /^\d+$/.test(v) ? Number(v) : v });
+      if (k === 'strikeSound') { SSSound.unlock(); SSSound.play('strike', v); }     // hear it right away
     } else if (t.dataset.cat) {
       const c = t.dataset.cat;
       const cats = st.cats.indexOf(c) >= 0 ? st.cats.filter(x => x !== c) : st.cats.concat(c);
@@ -975,11 +1026,20 @@
   $('#rulesWrap').addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target.id === 'rulesWrap') closeModals(); });
   $('#settingsWrap').addEventListener('click', e => { if (e.target.id === 'settingsWrap') closeModals(); });
   $('#gear').addEventListener('click', () => openModal('settings'));
+  // "Use this board": become the newest board, so the host's phone switches to it
+  $('#takeOver').addEventListener('click', e => {
+    e.stopPropagation();
+    BOARD.boot = Date.now(); BOARD.otherPings = 0;
+    setPassive(false);
+    broadcast();
+    toast('This board is in control now');
+  });
 
   /* ================================================================== */
   /* keyboard                                                           */
   function cmd(c, extra) {
     unlock();
+    if (BOARD.passive) { toast('This board is paused: the host\'s phone is using another board'); return; }
     if (runCommand(Object.assign({ c: c }, extra || {})) === false) {
       const hint = orderHint(c);
       if (hint) toast(hint);
@@ -1135,5 +1195,5 @@
       if (engine.state.screen === 'final') renderFinal(engine.state);
     });
   }
-  window.SSDisplay = { engine: engine, link: link, toast: toast, banner: banner };
+  window.SSDisplay = { engine: engine, link: link, toast: toast, banner: banner, board: BOARD };
 })();
