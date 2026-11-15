@@ -43,25 +43,34 @@
     }
 
     /* ---------------- sending ---------------- */
-    send(type, data) {
+    /** opts.keepalive: only for a goodbye sent while the page is closing. */
+    send(type, data, opts) {
       const msg = Object.assign({ type: type, id: uid(), from: this.role, t: Date.now() }, data || {});
       this.seen.set(msg.id, Date.now());
       const raw = JSON.stringify(msg);
       try { if (this.bc) this.bc.postMessage(raw); } catch (e) { /* ignore */ }
       try { localStorage.setItem('ss.bus.' + this.role, raw); } catch (e) { /* storage full or blocked */ }
       if (this.isHttp && !this.status.denied) {
-        // Only tiny messages use keepalive: browsers cap ALL in-flight keepalive
-        // requests at 64 KB combined and silently reject the rest.
+        // keepalive ONLY for a goodbye while the page closes: browsers cap in-flight keepalive
+        // requests and silently fail the rest ("Failed to fetch") — after a few hundred taps
+        // and heartbeats the phone's taps stopped reaching the TV.
+        const closing = !!(opts && opts.keepalive);
         fetch('/api/send?role=' + this.role + '&k=' + encodeURIComponent(this.key), {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: raw,
-          keepalive: raw.length < 2000,
+          keepalive: closing && raw.length < 2000,
           cache: 'no-store'
         }).then(r => {
+          this.sent = (this.sent || 0) + 1;
           if (r.status === 403) this.setStatus({ denied: true, online: false });
           else if (r.ok && this.sendFailed) { this.sendFailed = false; this.onConnect(); }
-        }).catch(() => { this.sendFailed = true; /* resync on the next message / reconnect */ });
+          if (r.body && r.body.cancel) r.body.cancel().catch(() => {});   // done with it: free the request
+        }).catch(e => {
+          this.sendErrors = (this.sendErrors || 0) + 1;
+          this.lastSendError = String(e && e.message || e);
+          this.sendFailed = true;                   // resync on the next message / reconnect
+        });
       }
       return msg;
     }
@@ -179,7 +188,18 @@
     ensure() {
       if (!this.isHttp) return;
       if (this.polling) return;
-      if (!this.es || this.es.readyState === 2) this.connect();
+      if (!this.es || this.es.readyState !== 1 /* not OPEN */) this.connect();
+    }
+
+    /**
+     * Start a fresh connection now. Phones (iPhones especially) can leave a live
+     * stream looking "open" after it silently died, so the host calls this when the
+     * board stops answering.
+     */
+    reconnect() {
+      if (!this.isHttp || this.status.denied) return;
+      if (this.polling) return;              // polling recovers by itself on the next tick
+      this.connect();                        // connect() closes the old stream first
     }
   }
 
