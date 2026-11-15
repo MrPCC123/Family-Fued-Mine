@@ -60,6 +60,9 @@ async function tap(page, sel, label) {
   await waitFor(page, s => { const el = document.querySelector(s); return el && !el.disabled; }, sel, 'button ' + (label || sel));
   await page.evaluate(s => document.querySelector(s).click(), sel);
   await wait(420);   // human pace: the host ignores identical taps within 350 ms
+  // and like a person, look at the updated screen before the next tap: the phone refuses a
+  // tap made on an out-of-date screen (slower on the polling-only PowerShell server)
+  await page.waitForFunction(() => !window.SSHost || !window.SSHost.busy, { timeout: 10000, polling: 50 }).catch(() => {});
 }
 const boardState = board => board.evaluate(() => window.SSDisplay.engine.state);
 
