@@ -62,6 +62,50 @@
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
+  /**
+   * One friendly note for the ✕ sound: clear mid-range tones (no deep layer, no buzzer
+   * rasp), quick soft start and a smooth fade. layers = [[frequency multiple, wave, level]].
+   * pluck: decays like a struck key instead of holding.
+   */
+  function note(t, dur, f, fEnd, vol, layers, cutoff, pluck) {
+    const c = ensure();
+    if (!c || !enabled) return;
+    const t0 = c.currentTime + t;
+    const out = c.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(vol, t0 + 0.012);
+    if (pluck) out.gain.setTargetAtTime(0.0001, t0 + 0.02, dur / 3.5);
+    else {
+      out.gain.setValueAtTime(vol, t0 + dur - 0.07);
+      out.gain.setTargetAtTime(0.0001, t0 + dur - 0.07, 0.025);
+    }
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = 0.6;
+    layers.forEach(l => {
+      const o = c.createOscillator();
+      o.type = l[1];
+      o.frequency.setValueAtTime(f * l[0], t0);
+      if (fEnd !== f) o.frequency.exponentialRampToValueAtTime(fEnd * l[0], t0 + dur);
+      const g = c.createGain(); g.gain.value = l[2];
+      o.connect(g); g.connect(lp);
+      o.start(t0); o.stop(t0 + dur + 0.2);
+    });
+    lp.connect(out); out.connect(master);
+  }
+  const BEEP = [[1, 'triangle', 0.7], [1, 'square', 0.1], [2, 'sine', 0.16]];   // a clean, rounded beep
+  const SOFT = [[1, 'triangle', 0.75], [2, 'sine', 0.2]];
+  const KNOCK = [[1, 'sine', 0.8], [2.76, 'sine', 0.18]];                        // wood-block-ish overtone
+
+  /** The ✕ sounds (host menu → ✕ sound). All are short-then-long. */
+  const STRIKES = {
+    // beep… beeeep: same note twice, like a game-show "wrong" (E5)
+    beep() { note(0, 0.15, 659, 659, 0.38, BEEP, 2400); note(0.21, 0.5, 659, 640, 0.38, BEEP, 2400); },
+    // uh-oh: a playful step down (A5 → F5), the second note sliding a little lower
+    uhoh() { note(0, 0.16, 880, 870, 0.36, SOFT, 3000); note(0.22, 0.5, 698, 622, 0.36, SOFT, 3000); },
+    // bonk-bonk: two soft knocks (C6 → A5)
+    bonk() { note(0, 0.22, 1047, 990, 0.32, KNOCK, 4000, true); note(0.2, 0.6, 880, 800, 0.32, KNOCK, 4000, true); }
+  };
+
   /** Filtered noise burst (whooshes, shimmer). */
   function hiss(o) {
     const c = ensure();
@@ -111,12 +155,8 @@
       hiss({ f1: 700, f2: 3000, dur: 0.18, vol: 0.035 });
       tone({ f: N.A5, t: 0.03, dur: 0.5, vol: 0.09 });
     },
-    /** wrong answer / strike buzzer */
-    strike() {
-      tone({ f: 98, type: 'sawtooth', dur: 0.75, vol: 0.22, attack: 0.01, hold: 0.45, lp: 900 });
-      tone({ f: 104, type: 'square', dur: 0.75, vol: 0.14, attack: 0.01, hold: 0.45, lp: 700 });
-      tone({ f: 196, type: 'sawtooth', dur: 0.7, vol: 0.06, attack: 0.01, hold: 0.4, lp: 1200 });
-    },
+    /** wrong answer / strike: one of the friendly ✕ sounds (default: beep… beeeep) */
+    strike(style) { (STRIKES[style] || STRIKES.beep)(); },
     /** player buzzes in during the face-off */
     buzz(team) {
       const base = team === 1 ? 660 : 523;
