@@ -3,6 +3,63 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.2.0] — 2026-11-15
+
+A rock-solid host controller: the phone always shows what the TV shows.
+
+### Fixed
+- **Taps stopped reaching the TV after a long game.** Every tap and heartbeat was
+  sent as a browser "keepalive" request. Browsers cap those and silently fail the
+  rest ("Failed to fetch"): after a few hundred, taps were lost. Found with
+  1,000-tap random games, which failed at tap ~400–490 every time. The same game
+  now passes, and the tests fail if a single send fails. Keepalive is now used
+  only for a board's goodbye when its window closes.
+- **The phone could freeze on an old screen** while its taps still reached the TV:
+  answers revealed on the TV weren't ticked on the phone, and it said "strike 1 of
+  3" during the steal. The likely cause: phones (iPhones especially) can drop a live
+  connection without any error, and the phone only reconnected if the connection
+  reported itself closed. Now:
+  - **Heartbeat:** the TV answers the phone every 3 seconds. Silence means a dead
+    connection, which is rebuilt automatically, and the connection light only says
+    "TV connected" while the TV is really answering.
+  - **Every tap is confirmed.** Each tap has an id; the phone waits for the TV to
+    confirm it and resends it if needed. The TV applies each tap only once, so a
+    resend can never count twice.
+  - **Updates in order:** the phone ignores updates that arrive late or out of order.
+  - **One tap at a time:** taps are sent in order, each after the previous one is
+    confirmed.
+  - **No taps on an outdated screen:** each tap carries the step it was made on.
+    If the game already moved on (for example, a 4th ✕ arriving after the 3rd
+    started the steal), the TV refuses it and the phone says so.
+  - Coming back to the phone (lock screen, another app) always reconnects.
+- **Two boards open** (for example, an old window left open) both obeyed the phone,
+  and the phone showed whichever answered last. Now the phone follows only the
+  newest board. The other board shows "This board is paused", with a "Use this
+  board" button, and ignores the phone and its own keyboard. A board that closes
+  is forgotten at once.
+
+### New
+- **New, friendlier ✕ sounds, with a choice of three:** **Beep-beep** (default, a
+  short beep then a longer one), **Uh-oh** (two notes stepping down) and
+  **Bonk-bonk** (two soft knocks). All are bright and clean: no harsh buzzer rasp
+  and no deep, gloomy tones. Choose one in the host menu or the TV settings
+  (✕ sound); tapping a choice plays it on the TV.
+
+### Testing
+- **Host controller test suite** (`tools/test-host.js`, `npm run test:host:all`). It
+  runs a real server, the TV page and an iPhone-sized phone. After every tap, it
+  checks that the phone shows exactly what the TV shows (ticked answers, step,
+  strikes, buttons, scores) and that the game's bookkeeping adds up. It covers:
+  the game-night tap sequence, pass and steal with undo, both players missing,
+  double taps and quick taps, slow Wi-Fi, a connection that silently dies, the TV
+  changing while the phone hears nothing, real touch taps, two boards, and 260
+  random taps through whole games including the Lightning Round. It passes on the
+  Node, Python and PowerShell servers (and 1,000-tap random games on demand:
+  `SS_MONKEY=1000`).
+- `tools/render-sound.js` renders any game sound to a WAV (e.g. `strike:uhoh`) and
+  prints its timing, loudness and brightness.
+- 31 engine tests (new: the step key).
+
 ## [3.1.0] — 2026-11-15
 
 From the first real game night: the host phone now runs every round in order.

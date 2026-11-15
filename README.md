@@ -10,7 +10,8 @@ Palestine and Jordan, and works anywhere.
   iPhone, works on any phone). You see every answer and the points, and the phone
   **walks you through each round in order**: who tapped first → their answer →
   play or pass → answers and ✕ strikes → steal → points. Each step only shows its
-  own buttons, so the game can't get out of order. The screen stays on while you
+  own buttons, so the game can't get out of order. Every tap is confirmed by the
+  TV, and a dropped Wi-Fi connection heals itself. The screen stays on while you
   host. On a tablet (or a phone held sideways) the question and answers sit side
   by side
 - **426 questions:** 304 main and 122 Lightning Round questions. They're
@@ -98,7 +99,7 @@ From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear). The phone
 setup screen also has **one-tap presets**: Quick (3 rounds), Classic (4), Long (6)
 and Kids (easy topics, simple scoring, longer Lightning timers).
 
-- Sound on/off, lobby music on/off, and volume
+- Sound on/off, lobby music on/off, volume, and the ✕ sound (Beep-beep, Uh-oh or Bonk-bonk)
 - Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
 - Question topics: Home & Heritage (UAE · Palestine · Jordan), Around the World,
   Food & Drink, Family & Home, Kids & School, Phones & Modern Life,
@@ -140,6 +141,7 @@ Lightning Round: `Space` start/pause timer · `Enter` reveal next · `N` next pl
 | The phone can't connect | Make sure the phone and laptop are on the **same Wi-Fi** (not mobile data, not a guest network). Allow the firewall prompt. If the laptop has several networks, press **A** on the board to switch the QR address. |
 | "This host link is out of date" | Scan the QR on the TV again. |
 | No sound | Click the board once (browsers need a click first), check **M** (mute) and the TV volume. |
+| The phone says "⚠ 2 boards open" / the TV says "This board is paused" | Another game window is open. Close the extra one (or press **Use this board** on the one you want). |
 | The host phone's screen keeps locking | In the host menu (☰), check **Keep the screen on** is switched on, and tap any button once after opening the page. |
 | Board looks small or has bars | It keeps a 16:9 shape on purpose. Press **F** for fullscreen. |
 | Nothing happens when I double-click START GAME | Install [Node.js](https://nodejs.org) (best), or Python. Without either, it falls back to built-in Windows PowerShell automatically. |
@@ -174,6 +176,14 @@ tools/              tests & validators (dev only)
   `display`, `host` and `buzzer`. The host key is in `.runtime/host-key.txt` and
   is part of the QR code.
 - **Launcher:** `--open` opens the board as a normal tab in the default browser.
+- **Host ↔ board sync:** every board has an id and the phone follows the newest one.
+  Each tap carries an id (applied once, resent until confirmed) and the step it was
+  made on (refused if the game moved on). Every state update carries a sequence
+  number and the taps it confirms; a ping/pong heartbeat every 3 s rebuilds a dead
+  connection.
+  Messages are plain POSTs: `keepalive` is used only for a closing board's goodbye,
+  because browsers silently fail keepalive requests past a cap (after a few hundred
+  taps the phone's taps stopped arriving).
 - **Round order** is enforced twice: the engine refuses out-of-order commands
   (no reveal or ✕ before a team is answering, none while deciding play or pass),
   and the host page only renders the current step's buttons.
@@ -193,12 +203,17 @@ tools/              tests & validators (dev only)
   npm test                  # QR round-trip, question validator, engine, server and end-to-end tests
   npm run test:quick        # everything except the browser test
   npm run test:e2e:all      # end-to-end game against the Node, Python and PowerShell servers
+  npm run test:host:all     # host controller suite (phone always matches the TV) on all three servers
+  npm run sound -- strike:uhoh   # render a game sound to a WAV (tools/e2e-shots/) and print its shape
   node review-questions.js  # flags near-duplicate questions / give-away answers to review
   ```
   The end-to-end test starts a real server on a spare port with a temporary data
   folder, opens the board and a phone-sized host page in headless Chrome, and
   plays a whole game (round order, iPhone screen sizes, face-off, strikes, steal,
-  undo, Arabic, countdown, picker, Lightning Round, winner screen, phone buzzer). Screenshots land in
+  undo, Arabic, countdown, picker, Lightning Round, winner screen, phone buzzer). The host controller suite checks, after every
+  single tap, that the iPhone-sized phone shows exactly what the TV shows,
+  including slow Wi-Fi, dead connections, two boards and 260 random taps.
+  Screenshots land in
   `tools/e2e-shots/`.
 
 History: see [CHANGELOG.md](CHANGELOG.md). Every change is a local git commit
