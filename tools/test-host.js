@@ -403,12 +403,18 @@ async function test(name, fn) {
 
     await test('random play: ' + MONKEY_STEPS + ' random taps, phone and TV agree after every one (seed ' + SEED + ')', async () => {
       await setSettings({ rounds: 3, lightning: true });
+      // a fresh game, so the first half really plays face-offs (the second half takes turns)
+      await host.evaluate(() => window.SSHost.link.send('cmd', { cmd: { c: 'start', to: window.SSHost.active } }));
+      await H.waitFor(board, () => window.SSDisplay.engine.state.screen === 'intro' && window.SSDisplay.engine.state.roundNo === 1, null, 'a fresh game', 8000);
+      await synced('fresh game for random play', 8000);
       const rand = rng(SEED);
       const ALLOWED = ['start', 'show', 'next', 'buzz', 'reveal', 'wrong', 'decide', 'revealAll', 'undo', 'clock',
         'lnTimer', 'lnAnswer', 'lnPass', 'lnClear', 'lnReveal', 'lnNext', 'lnDup', 'lnHide', 'lnGoto', 'starter', 'none'];
-      const seen = new Set();
+      const seen = new Set(), counts = {}, trail = [];
+      let switched = false;
       for (let n = 0; n < MONKEY_STEPS; n++) {
-        if (n === Math.floor(MONKEY_STEPS / 2)) await setSettings({ starts: 'turns' });   // second half: teams take turns
+        // second half: teams take turns (only once a face-off has been played, so both modes get covered)
+        if (!switched && n >= Math.floor(MONKEY_STEPS / 2) && seen.has('buzz') && seen.has('decide')) { switched = true; await setSettings({ starts: 'turns' }); }
         const opts = await host.evaluate(allowed => {
           const els = [...document.querySelectorAll('#foot [data-c], #main [data-c], #main [data-ln-none]')]
             .filter(b => !b.disabled && b.offsetParent !== null && b.tagName === 'BUTTON');
@@ -418,11 +424,16 @@ async function test(name, fn) {
         if (!opts.length) throw new Error('no button to tap at random step ' + n);
         let pick = opts[Math.floor(rand() * opts.length)];
         if (pick.c === 'undo' && rand() > 0.2) pick = opts[Math.floor(rand() * opts.length)];   // undo now and then, not constantly
-        seen.add(pick.c);
+        if (pick.c === 'lnGoto' && rand() > 0.25) pick = opts[Math.floor(rand() * opts.length)];  // just moves between Lightning questions
+        if (pick.c === 'undo' && n < 4) pick = opts.find(o => o.c !== 'undo') || pick;              // keep the fresh game
+        seen.add(pick.c); counts[pick.c] = (counts[pick.c] || 0) + 1;
         await host.evaluate(i => { const b = document.querySelector('[data-mk="' + i + '"]'); if (b) b.click(); }, pick.i);
-        await synced('random tap ' + (n + 1) + ' (' + pick.c + ')', 9000);
+        const st = await synced('random tap ' + (n + 1) + ' (' + pick.c + ')', 9000);
+        const where = st.screen + (st.round && st.screen === 'board' ? ':' + st.round.phase + (st.round.phase === 'faceoff' ? '/' + st.round.faceoff.step : '') : '');
+        if (trail[trail.length - 1] !== where) trail.push(where);
       }
-      ['buzz', 'reveal', 'wrong', 'decide', 'next'].forEach(c => assert.ok(seen.has(c), 'random play never tapped "' + c + '"'));
+      const info = ' (taps: ' + JSON.stringify(counts) + '; screens: ' + trail.slice(0, 40).join(' > ') + ')';
+      ['buzz', 'reveal', 'wrong', 'decide', 'next'].forEach(c => assert.ok(seen.has(c), 'random play never tapped "' + c + '"' + info));
     });
 
     await test('no JavaScript errors, and not one message failed to send', async () => {
