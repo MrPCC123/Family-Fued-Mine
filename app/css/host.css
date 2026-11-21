@@ -62,7 +62,6 @@ main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .eyebrow { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; font-weight: 800; color: var(--gold-300); }
 .qbox { font-size: 21px; font-weight: 700; line-height: 1.3; margin-top: 4px; }
 .qbox .qa { display: block; margin-top: 6px; font-size: 18px; font-weight: 600; color: var(--blue-200); }
-.read-aloud { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted-2); letter-spacing: 0.1em; text-transform: uppercase; font-weight: 700; }
 
 .phase { margin-top: 12px; border-radius: 20px; padding: 14px 16px; border: 1.5px solid rgba(245, 191, 54, 0.5); background: linear-gradient(180deg, rgba(245, 191, 54, 0.12), rgba(20, 44, 110, 0.4)); }
 .phase.blue { border-color: var(--line-strong); background: var(--glass); }
@@ -135,21 +134,6 @@ main { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
 .answers.locked .ans:not(.shown) .pt { background: rgba(245, 191, 54, 0.22); color: var(--gold-300); }
 .ans.dim { opacity: 0.55; }
 
-/* ---------- round step tracker ---------- */
-.steps { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; counter-reset: none; }
-.steps li { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; position: relative; }
-.steps li::before { content: ''; position: absolute; top: 13px; right: 50%; width: 100%; height: 2px; background: var(--line); z-index: 0; }
-.steps li:first-child::before { display: none; }
-.steps li.done::before, .steps li.now::before, .steps li.skip::before { background: var(--gold-500); }
-.steps i { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 800;
-  background: var(--navy-850); border: 1.5px solid var(--line-strong); color: var(--muted); }
-.steps span { font-size: 11px; font-weight: 700; color: var(--muted-2); text-align: center; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.steps li.done i { background: var(--gold-flat); border-color: transparent; color: var(--navy-900); }
-.steps li.done span { color: var(--blue-200); }
-.steps li.skip i { background: var(--navy-850); border-style: dashed; color: var(--muted-2); }
-.steps li.skip span { text-decoration: line-through; }
-.steps li.now i { width: 30px; height: 30px; margin-top: -1px; background: var(--gold-flat); border-color: transparent; color: var(--navy-900); box-shadow: 0 0 0 4px rgba(245, 191, 54, 0.25), 0 0 18px rgba(245, 191, 54, 0.45); }
-.steps li.now span { color: var(--gold-300); font-size: 12px; }
 .h-foot .b.big .stack small { font-size: 12.5px; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .ans.dup { opacity: 0.4; }
 .ans.dup .tx small { color: var(--red-400); }
@@ -366,17 +350,8 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
   .sc .n, .bankbox .n { font-size: 11px; }
   .sc .v, .bankbox .v { font-size: 22px; }
   .bankbox { min-width: 74px; }
-  .steps { margin-top: 8px; }
-  .steps i { width: 24px; height: 24px; font-size: 12px; }
-  .steps li.now i { width: 26px; height: 26px; }
-  .steps li::before { top: 11px; }
-  .steps span { font-size: 10px; }
-  .steps li.now span { font-size: 11px; }
   .card { margin-top: 10px; padding: 12px 14px; border-radius: 18px; }
-  .qcard .qbox { font-size: 19px; line-height: 1.25; }
-  .qcard .read-aloud { display: none; }          /* the stepper and card already say what to do */
   .phase { margin-top: 10px; padding: 11px 14px; border-radius: 18px; }
-  .step-card > .eyebrow { display: none; }       /* "Step 1 of 5" is already on the tracker */
   .phase .t { font-size: 17px; line-height: 1.25; }
   .phase .d { font-size: 13.5px; line-height: 1.35; }
   .tools { margin-top: 8px; }
@@ -395,11 +370,7 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
   .scores { padding: 6px 0 0; }
   .sc, .bankbox { padding: 4px 10px; }
   .sc .v, .bankbox .v { font-size: 19px; }
-  .steps { margin-top: 6px; }
-  .steps li:not(.now) span { display: none; }
-  .steps li { gap: 2px; }
   .card { margin-top: 8px; padding: 10px 12px; }
-  .qcard .qbox { font-size: 18px; }
   .phase { margin-top: 8px; padding: 10px 12px; }
   .phase .t { font-size: 16px; }
   .phase .d { font-size: 13px; }
@@ -412,3 +383,47 @@ input[type=range] { width: 100%; accent-color: var(--gold-500); height: 32px; }
 body.busy #foot .main, body.busy #main .answers, body.busy #main .step-card { opacity: 0.55; transition-delay: 0.25s; }
 body.nudge #foot .main { animation: hnudge 0.28s; }
 @keyframes hnudge { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+
+/* ---------- the round card: round · topic + progress, the question, what to do now ---------- */
+.scores { padding: 10px 0 2px; gap: 6px; }
+.sc { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 12px; border-radius: 14px; }
+.sc.r { flex-direction: row-reverse; }
+.sc .n { min-width: 0; font-size: 11.5px; }
+.sc .v { font-size: 21px; line-height: 1; }
+.bankbox { display: flex; flex-direction: column; justify-content: center; padding: 5px 10px; border-radius: 14px; min-width: 64px; }
+.bankbox .n { font-size: 9.5px; }
+.bankbox .v { font-size: 20px; line-height: 1.05; }
+
+.rcard { margin-top: 10px; border-radius: 20px; padding: 12px 14px 13px; border: 1.5px solid rgba(245, 191, 54, 0.5);
+  background: linear-gradient(180deg, rgba(245, 191, 54, 0.1), rgba(20, 44, 110, 0.42)); }
+.rcard.blue { border-color: var(--line-strong); background: var(--glass); }
+.rcard.red { border-color: rgba(255, 107, 122, 0.7); background: linear-gradient(180deg, rgba(255, 68, 88, 0.14), rgba(20, 44, 110, 0.42)); }
+.rcard.green { border-color: rgba(75, 227, 160, 0.6); background: linear-gradient(180deg, rgba(34, 201, 129, 0.12), rgba(20, 44, 110, 0.42)); }
+.rhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rlabel { min-width: 0; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; font-weight: 800; color: var(--gold-300); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcard .qbox { font-size: 20px; line-height: 1.28; margin-top: 6px; }
+.rcard .phase.rstep { margin-top: 10px; padding: 10px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; }
+.rstep .t { font-size: 17px; font-weight: 800; line-height: 1.25; }
+.rstep .d { font-size: 13.5px; color: var(--blue-200); margin-top: 2px; line-height: 1.35; }
+.rstep .tools { margin-top: 8px; }
+
+/* progress: a small dot per step, the current one a gold bar (names kept for screen readers) */
+.steps { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; flex: none; }
+.steps li { display: block; }
+.steps i { display: block; width: 8px; height: 8px; border-radius: 999px; background: var(--line-strong); transition: width 0.25s; }
+.steps li.done i { background: var(--gold-500); }
+.steps li.skip i { background: transparent; box-shadow: inset 0 0 0 1.5px var(--muted-2); }
+.steps li.now i { width: 22px; background: var(--gold-flat); box-shadow: 0 0 10px rgba(245, 191, 54, 0.5); }
+.steps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (orientation: portrait) and (max-height: 760px) {
+  .rcard { padding: 11px 13px 12px; }
+  .rcard .qbox { font-size: 19px; line-height: 1.25; }
+  .rcard .phase.rstep { margin-top: 9px; padding-top: 9px; }
+}
+@media (orientation: portrait) and (max-height: 620px) {
+  .rcard { margin-top: 8px; padding: 10px 12px 11px; }
+  .rcard .qbox { font-size: 18px; }
+  .rstep .t { font-size: 16px; }
+  .rstep .d { font-size: 13px; }
+}

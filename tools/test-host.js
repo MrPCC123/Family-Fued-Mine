@@ -372,13 +372,43 @@ async function test(name, fn) {
       await synced('back on the first board', 8000);
     });
 
+    await test('take turns: no face-off, teams alternate rounds, the starter can be swapped', async () => {
+      let s = await toSteal();
+      s = await tap('[data-c=wrong]', 'steal fails');
+      await setSettings({ starts: 'turns' });
+      s = await tap('[data-c=next]', 'next round');
+      assert.strictEqual(s.screen, 'intro');
+      const first = await host.evaluate(() => document.querySelector('.rstep .t').textContent);
+      assert.ok(/play first/.test(first), 'the intro says who plays first: ' + first);
+      const before = await board.evaluate(() => SSEngine.upcomingStarter(window.SSDisplay.engine.state));
+      s = await tap('[data-c=starter]', 'the other team starts instead');
+      assert.strictEqual(await board.evaluate(() => SSEngine.upcomingStarter(window.SSDisplay.engine.state)), 1 - before);
+      s = await tap('[data-c=show]', 'show the question');
+      assert.strictEqual(s.round.phase, 'play', 'straight into playing');
+      assert.strictEqual(s.round.control, 1 - before);
+      assert.strictEqual(await host.evaluate(() => document.querySelectorAll('.steps li').length), 3, 'three steps: playing, steal, points');
+      s = await tap('[data-c=starter]', 'swap back before any answer');
+      assert.strictEqual(s.round.control, before);
+      s = await tap('[data-c=reveal][data-i="0"]', 'first answer');
+      assert.strictEqual(await host.evaluate(() => !!document.querySelector('[data-c=starter]')), false, 'no swapping once answers are showing');
+      while (s.round.phase === 'play') s = await tap('[data-c=wrong]', 'strike');
+      s = await tap('[data-c=wrong]', 'steal fails');
+      s = await tap('[data-c=next]', 'next round');
+      assert.strictEqual(await board.evaluate(() => SSEngine.upcomingStarter(window.SSDisplay.engine.state)), 1 - before, 'the next round goes to the other team');
+      s = await tap('[data-c=show]', 'show the question');
+      assert.strictEqual(s.round.control, 1 - before);
+      await host.screenshot({ path: path.join(SHOTS, '03b-host-turns.png') });
+      await setSettings({ starts: 'faceoff' });
+    });
+
     await test('random play: ' + MONKEY_STEPS + ' random taps, phone and TV agree after every one (seed ' + SEED + ')', async () => {
       await setSettings({ rounds: 3, lightning: true });
       const rand = rng(SEED);
       const ALLOWED = ['start', 'show', 'next', 'buzz', 'reveal', 'wrong', 'decide', 'revealAll', 'undo', 'clock',
-        'lnTimer', 'lnAnswer', 'lnPass', 'lnClear', 'lnReveal', 'lnNext', 'lnDup', 'lnHide', 'lnGoto', 'none'];
+        'lnTimer', 'lnAnswer', 'lnPass', 'lnClear', 'lnReveal', 'lnNext', 'lnDup', 'lnHide', 'lnGoto', 'starter', 'none'];
       const seen = new Set();
       for (let n = 0; n < MONKEY_STEPS; n++) {
+        if (n === Math.floor(MONKEY_STEPS / 2)) await setSettings({ starts: 'turns' });   // second half: teams take turns
         const opts = await host.evaluate(allowed => {
           const els = [...document.querySelectorAll('#foot [data-c], #main [data-c], #main [data-ln-none]')]
             .filter(b => !b.disabled && b.offsetParent !== null && b.tagName === 'BUTTON');

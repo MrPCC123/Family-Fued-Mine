@@ -138,7 +138,7 @@
 
   // Game taps carry the step they were made on; the board refuses them if the game has
   // already moved on (a stale screen, the laptop keyboard, the Lightning clock running out).
-  const STEP_BOUND = new Set(['show', 'next', 'buzz', 'reveal', 'wrong', 'decide', 'revealAll',
+  const STEP_BOUND = new Set(['show', 'next', 'buzz', 'reveal', 'wrong', 'decide', 'revealAll', 'starter',
     'lnTimer', 'lnAnswer', 'lnPass', 'lnClear', 'lnReveal', 'lnNext', 'lnSwap', 'clock', 'swap']);
 
   // One tap at a time, in order: a tap made while the previous one is still unconfirmed
@@ -375,6 +375,7 @@
           '<div class="embrow"><span class="embname">' + esc(st.teams[i]) + '</span><div class="embs">' +
           SSEngine.EMBLEMS.map(e => '<button class="emb' + (st.emblems[i] === e ? ' on' : '') + '" data-emb="' + i + '" data-val="' + e + '">' + e + '</button>').join('') +
           '</div></div>').join('') + '</div>' +
+        '<div class="field"><div class="lbl">Who answers first each round?</div>' + seg('starts', [['faceoff', '⚡ Face-off<small>one player each, first to tap</small>'], ['turns', '🔁 Take turns<small>teams alternate rounds</small>']], st.starts) + '</div>' +
         '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
         '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
@@ -392,22 +393,27 @@
 
     intro() {
       const r = S.round;
+      const turns = S.settings.starts === 'turns';
+      const first = turns ? SSEngine.upcomingStarter(S) : 0;
+      const step = turns
+        ? { title: '▶ ' + T(first) + ' play first this round', desc: 'Show the question when everyone\'s ready.',
+          tools: '<div class="tools">' + btn('⇄ ' + T(1 - first) + ' instead', 'data-c="starter"', 'xs') + '</div>' }
+        : { title: 'Get one player from each team ready', desc: 'Then show the question and watch who taps first.', tools: '' };
       return '<div class="split"><div class="col">' +
-        '<div class="phase blue"><div class="eyebrow">' + esc(roundLabel()) + '</div>' +
-        '<div class="t">Get one player from each team to the front</div>' +
-        '<div class="d">When they\'re ready, tap <b>Show question on TV</b>, read it out loud, and watch who taps first.</div></div>' +
-        questionCard(r, true) +
-        '<div class="grid2 mt">' + btn('↻ Swap question', 'data-c="swap"') + btn('📋 Choose one', 'data-ui="picker"') + '</div>' +
-        '<div class="mt">' + btn(ui.preview ? 'Hide answers' : 'Peek at answers', 'data-ui="preview"', 'sm') + '</div>' +
+        '<div class="rcard blue">' +
+        '<div class="rhead"><span class="rlabel">' + esc(roundLabel()) + ' · ' + esc(catName(r.cat)) + '</span></div>' +
+        '<div class="qbox">' + esc(r.q) + (S.settings.arabic && r.qa ? '<span class="qa ar">' + esc(r.qa) + '</span>' : '') + '</div>' +
+        '<div class="rstep phase step-card"><div class="t">' + step.title + '</div><div class="d">' + step.desc + '</div>' + step.tools + '</div>' +
+        '</div>' +
+        '<div class="tools mt">' + btn('↻ Swap question', 'data-c="swap"', 'xs') + btn('📋 Choose one', 'data-ui="picker"', 'xs') + btn(ui.preview ? 'Hide answers' : '👀 Peek at answers', 'data-ui="preview"', 'xs') + '</div>' +
         '</div><div class="col">' + (ui.preview ? answerList(r, 'preview') : '') + '</div></div>';
     },
 
     board() {
       const r = S.round;
-      // One step at a time: the tracker shows where we are, the card says what to do,
-      // answers can only be tapped when a tap counts, and the footer holds this step's buttons.
-      // phone: one column; tablet / landscape: question + step left, answers right
-      return stepper(r) + '<div class="split"><div class="col">' + questionCard(r) + phaseCard(r) + '</div><div class="col">' + answerList(r, answersOpen(r) ? 'open' : 'locked') + '</div></div>';
+      // One card says where we are and what to do; answers can only be tapped when a tap
+      // counts; the footer holds this step's buttons. Tablet / sideways: card left, answers right.
+      return '<div class="split"><div class="col">' + roundCard(r) + '</div><div class="col">' + answerList(r, answersOpen(r) ? 'open' : 'locked') + '</div></div>';
     },
 
     lightning() { return lightningView(); },
@@ -429,26 +435,22 @@
     }
   };
 
-  function questionCard(r, intro) {
-    const showAr = S.settings.arabic && r.qa;
-    return '<div class="card' + (intro ? '' : ' qcard') + '"><div class="eyebrow">' + esc(intro ? 'Topic · ' + catName(r.cat) : roundLabel() + ' · ' + catName(r.cat)) + '</div>' +
-      '<div class="qbox">' + esc(r.q) + (showAr ? '<span class="qa ar">' + esc(r.qa) + '</span>' : '') + '</div>' +
-      '<div class="read-aloud mt">🎤 Read this out loud</div></div>';
-  }
-
-  /* ---- the round, in order: face-off → play or pass → playing → steal → points ---- */
+  /* ---- the round, in order: face-off → play or pass → playing → steal → points ----
+   * (take turns: playing → steal → points) */
   const STEPS = ['Face-off', 'Play / pass', 'Playing', 'Steal', 'Points'];
+  const stepList = r => (r.turns ? [2, 3, 4] : [0, 1, 2, 3, 4]);
   function stepIndex(r) {
     if (r.phase === 'faceoff') return r.faceoff.step === 'decide' ? 1 : 0;
     return { play: 2, steal: 3, done: 4 }[r.phase] || 0;
   }
+  /** Slim progress dots; the step names stay readable to screen readers (and tests). */
   function stepper(r) {
     const cur = stepIndex(r);
     const noSteal = r.phase === 'done' && r.why !== 'steal' && r.why !== 'defend';   // board cleared (or fixed by hand)
-    return '<ol class="steps" aria-label="Round steps">' + STEPS.map((t, i) => {
+    return '<ol class="steps" aria-label="Round steps">' + stepList(r).map(i => {
       const skipped = i === 3 && noSteal;
       const cls = i === cur ? 'now' : i < cur ? (skipped ? 'skip' : 'done') : '';
-      return '<li class="' + cls + '"' + (i === cur ? ' aria-current="step"' : '') + '><i>' + (i < cur && !skipped ? '✓' : skipped ? '–' : i + 1) + '</i><span>' + t + '</span></li>';
+      return '<li class="' + cls + '"' + (i === cur ? ' aria-current="step"' : '') + '><i></i><span>' + STEPS[i] + '</span></li>';
     }).join('') + '</ol>';
   }
   /** Answers can be tapped only when a tap means something. */
@@ -457,64 +459,67 @@
     return r.phase === 'play' || r.phase === 'steal' || r.phase === 'done';
   }
 
-  function phaseCard(r) {
+  /** The one card for the round: round · topic + progress, the question, and what to do now. */
+  function roundCard(r) {
+    const p = stepInfo(r);
+    return '<div class="rcard ' + p.cls + '">' +
+      '<div class="rhead"><span class="rlabel">' + esc(roundLabel()) + ' · ' + esc(catName(r.cat)) + '</span>' + stepper(r) + '</div>' +
+      '<div class="qbox">' + esc(r.q) + (S.settings.arabic && r.qa ? '<span class="qa ar">' + esc(r.qa) + '</span>' : '') + '</div>' +
+      '<div class="rstep phase step-card"><div class="t">' + p.title + '</div>' + (p.desc ? '<div class="d">' + p.desc + '</div>' : '') + (p.tools ? '<div class="tools clockrow">' + p.tools + '</div>' : '') + '</div>' +
+      '</div>';
+  }
+
+  /** What to do right now: one short title, one short line, and the few extras that fit. */
+  function stepInfo(r) {
     const fo = r.faceoff;
-    const card = (cls, step, title, desc, extra) => '<div class="phase step-card ' + cls + '"><div class="eyebrow">' + step + '</div><div class="t">' + title + '</div>' +
-      (desc ? '<div class="d">' + desc + '</div>' : '') + (extra || '') + '</div>';
     switch (r.phase) {
       case 'faceoff':
         if (fo.step === 'buzz') {
-          const how = S.settings.phoneBuzzers ? ' (or they buzz in on their phones)' : '';
-          return card('', 'Step 1 of 5 · Face-off',
-            fo.misses ? '🙈 Both missed. Next two players!' : '⚡ Who tapped first?',
-            (fo.misses ? 'Bring up one new player from each team and read the question again. ' : 'One player from each team. Read the question out loud. ') +
-            'Whoever taps first answers first' + how + '. Pick their team below.');
+          return { cls: '', title: fo.misses ? '🙈 Both missed. Next two players!' : '⚡ Who tapped first?',
+            desc: (fo.misses ? 'Read the question again.' : 'Read the question out loud.') + (S.settings.phoneBuzzers ? ' (Or they buzz in on their phones.)' : '') };
         }
         if (fo.step === 'answer') {
           if (!fo.tries.length) {
-            return card('', 'Step 1 of 5 · Face-off', '🎤 ' + T(fo.turn) + ' tapped first. What did they say?',
-              'On the board? <b>Tap it in the answer list.</b> Not on the board? Tap <b>✕</b> below.',
-              clockRow(r, btn('⇄ Oops, ' + T(1 - fo.turn) + ' first', 'data-c="buzz" data-team="' + (1 - fo.turn) + '"', 'xs')));
+            return { cls: '', title: '🎤 ' + T(fo.turn) + ' tapped first',
+              desc: 'Tap their answer below, or ✕ if it\'s not there.',
+              tools: btn('⇄ ' + T(1 - fo.turn) + ' were first', 'data-c="buzz" data-team="' + (1 - fo.turn) + '"', 'xs') + timer(r, 10) };
           }
-          const p = fo.tries[0];
-          const pa = p.i >= 0 ? r.answers[p.i] : null;
-          const beat = pa ? (p.i === 1 ? 'Only #1 beats it.' : 'Anything from #1 to #' + p.i + ' beats it.') : '';
-          return card('', 'Step 1 of 5 · Face-off', '🎤 Now ' + T(fo.turn) + ': can they beat it?',
-            pa ? T(p.team) + ' found #' + (p.i + 1) + ' “' + esc(pa.text) + '”. ' + beat + ' Tap ' + Ts(fo.turn) + ' answer, or ✕.'
-              : T(p.team) + ' missed, so <b>any</b> answer on the board wins the face-off for ' + T(fo.turn) + '. Tap it, or ✕.', clockRow(r));
+          const t0 = fo.tries[0];
+          return t0.i >= 0
+            ? { cls: '', title: '🎤 ' + T(fo.turn) + ': beat #' + (t0.i + 1) + '?', desc: (t0.i === 1 ? 'Only #1 beats it.' : 'A higher answer (#1–#' + t0.i + ') wins.') + ' Tap it, or ✕.', tools: timer(r, 10) }
+            : { cls: '', title: '🎤 ' + T(fo.turn) + ': any answer wins', desc: Ts(t0.team) + ' missed. Tap their answer, or ✕.', tools: timer(r, 10) };
         }
-        return card('', 'Step 2 of 5 · Play or pass', '🏆 ' + T(fo.winner) + ' won the face-off!',
-          'Ask them: <b>play</b> this question, or <b>pass</b> it to ' + T(1 - fo.winner) + '? Tap their choice below.');
+        return { cls: '', title: '🏆 ' + T(fo.winner) + ' won the face-off', desc: 'Play or pass?' };
       case 'play': {
         const pips = '<span class="pips">' + [0, 1, 2].map(i => '<i class="' + (i < r.strikes ? 'on' : '') + '">✕</i>').join('') + '</span>';
         const left = r.answers.filter(a => !a.shown).length;
-        return card('blue', 'Step 3 of 5 · Playing', '▶ ' + T(r.control) + ' ' + pips,
-          'Ask each player in turn. Right → <b>tap the answer</b>. Wrong → <b>✕</b>. ' + left + ' answer' + (left === 1 ? '' : 's') + ' left. After 3 ✕, ' + T(1 - r.control) + ' get one chance to steal.', clockRow(r));
+        const fresh = r.turns && !r.strikes && !r.answers.some(a => a.shown);
+        return { cls: 'blue', title: '▶ ' + T(r.control) + (r.turns && fresh ? ' play first' : '') + ' ' + pips,
+          desc: 'Tap right answers · ✕ for wrong · ' + left + ' left',
+          tools: (fresh ? btn('⇄ ' + T(1 - r.control) + ' instead', 'data-c="starter"', 'xs') : '') + timer(r, 10) };
       }
       case 'steal':
-        return card('red', 'Step 4 of 5 · Steal', '🎯 ' + T(1 - r.control) + ' can steal ' + (r.bank * r.mult) + ' points!',
-          'They talk it over and give <b>one</b> answer. On the board → tap it and they steal the points. Not on the board → <b>✕ Steal failed</b> and ' + T(r.control) + ' keep them.', clockRow(r));
+        return { cls: 'red', title: '🎯 ' + T(1 - r.control) + ' can steal ' + (r.bank * r.mult) + '!',
+          desc: 'One answer. On the board → tap it. Not there → Steal failed.', tools: timer(r, 20) };
       case 'done': {
         const hidden = r.answers.filter(a => !a.shown).length;
-        const title = r.why === 'steal' ? '💥 ' + T(r.winner) + ' stole ' + r.awarded + ' points!'
-          : r.why === 'defend' ? '🛡 Steal failed! +' + r.awarded + ' for ' + T(r.winner)
-            : r.why === 'clear' ? '🎉 Board cleared! +' + r.awarded + ' for ' + T(r.winner)
-              : '🎉 +' + r.awarded + ' points for ' + T(r.winner);
-        return card('green', 'Step 5 of 5 · Points', title,
-          hidden ? 'Show the ' + hidden + ' answer' + (hidden === 1 ? '' : 's') + ' nobody found (no points), then go on.' : 'Every answer is on the TV. On to the next one!');
+        const title = r.why === 'steal' ? '💥 ' + T(r.winner) + ' stole ' + r.awarded + '!'
+          : r.why === 'defend' ? '🛡 Steal failed · +' + r.awarded + ' ' + T(r.winner)
+            : r.why === 'clear' ? '🎉 Board cleared · +' + r.awarded + ' ' + T(r.winner)
+              : '🎉 +' + r.awarded + ' for ' + T(r.winner);
+        return { cls: 'green', title: title, desc: hidden ? 'Show the rest, then go on.' : '' };
       }
-      default: return '';
+      default: return { cls: '', title: '', desc: '' };
     }
   }
 
-  /** One compact line under the step card: an optional extra pill (e.g. "Oops") + the countdown. */
-  function clockRow(r, extra) {
+  /** One countdown pill that fits the moment (10 s to answer, 20 s to steal); both are in the menu too. */
+  function timer(r, sec) {
     if (r.phase === 'done') return '';
     const c = S.clock;
-    const clock = c && c.running
-      ? '<span class="clk">⏱ ' + c.left + 's</span>' + btn('Stop timer', 'data-c="clock" data-act="stop"', 'xs')
-      : btn('⏱ 10s', 'data-c="clock" data-act="start" data-sec="10"', 'xs') + btn('⏱ 20s', 'data-c="clock" data-act="start" data-sec="20"', 'xs');
-    return '<div class="tools clockrow">' + (extra || '') + clock + '</div>';
+    return c && c.running
+      ? '<span class="clk">⏱ ' + c.left + 's</span>' + btn('Stop', 'data-c="clock" data-act="stop"', 'xs')
+      : btn('⏱ ' + sec + 's', 'data-c="clock" data-act="start" data-sec="' + sec + '"', 'xs');
   }
 
   function presetOn(p) {
@@ -559,17 +564,11 @@
     }).join('') + '</div>';
   }
   function answersHead(r, mode) {
-    let t;
+    let t = '';
     if (mode === 'preview') t = '👀 Only you can see these';
-    else if (r.phase === 'faceoff') {
-      const fo = r.faceoff;
-      t = fo.step === 'buzz' ? '🔒 Pick who tapped first, then tap their answer here'
-        : fo.step === 'answer' ? '👇 Tap ' + Ts(fo.turn) + ' answer if it\'s here'
-          : '🔒 Waiting for play or pass';
-    } else if (r.phase === 'play') t = '👇 Tap each answer ' + T(r.control) + ' get right';
-    else if (r.phase === 'steal') t = '👇 Tap ' + Ts(1 - r.control) + ' steal answer if it\'s here';
-    else t = r.answers.some(a => !a.shown) ? 'Tap a hidden answer to show it on the TV (no points)' : 'All answers shown';
-    return '<div class="ans-head">' + t + '</div>';
+    else if (mode === 'locked') t = r.phase === 'faceoff' && r.faceoff.step === 'buzz' ? '🔒 Pick who tapped first to unlock' : '🔒 Waiting for play or pass';
+    else if (r.phase === 'done' && r.answers.some(a => !a.shown)) t = 'Tap a hidden answer to show it on the TV (no points)';
+    return t ? '<div class="ans-head">' + t + '</div>' : '';
   }
 
   function howtoCard() {
@@ -578,6 +577,7 @@
         '<li><b>One step at a time:</b> this phone walks you through every round in order and only shows the buttons for the step you\'re on.</li>' +
         '<li><b>Face-off:</b> one player from each team. Read the question; tap the team whose player tapped first, then their answer (or ✕). The higher answer wins.</li>' +
         '<li><b>Play or pass:</b> the winning team chooses to play or hand it over.</li>' +
+        '<li><b>Prefer no face-off?</b> Pick <b>Take turns</b> in setup: the teams simply alternate rounds.</li>' +
         '<li><b>Playing:</b> the team takes turns answering. Tap each correct answer. Wrong = ✕ strike.</li>' +
         '<li><b>3 strikes:</b> the other team gets one guess to steal all the points.</li>' +
         '<li><b>You judge:</b> if an answer means the same thing as one on the board, count it!</li>' +
@@ -734,6 +734,10 @@
       btn('↻ Swap question', 'data-c="swap"' + ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '' : ' disabled')) + '</div>' +
       ((S.screen === 'intro' || (onBoard && !r.answers.some(a => a.shown))) ? '<div class="mt">' + btn('📋 Choose a specific question', 'data-ui="picker"', 'sm') + '</div>' : '');
     if (onBoard && r.phase !== 'done') {
+      const c = S.clock;
+      h += '<div class="sec"><div class="lbl">Countdown on the TV</div><div class="grid2">' +
+        (c && c.running ? btn('Stop the ' + c.left + 's timer', 'data-c="clock" data-act="stop"') + '<span></span>'
+          : btn('⏱ 10 seconds', 'data-c="clock" data-act="start" data-sec="10"') + btn('⏱ 20 seconds', 'data-c="clock" data-act="start" data-sec="20"')) + '</div></div>';
       h += '<div class="sec"><div class="lbl">Fix a mistake</div>' +
         '<div class="note" style="margin:0 0 8px">Tapped the wrong thing? <b>↶ Undo</b> is the easiest fix. Use these only if the round went off track.</div>' +
         '<div class="note" style="margin:0 0 8px">Who is playing this question?</div><div class="grid2">' +
