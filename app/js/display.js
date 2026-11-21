@@ -461,7 +461,8 @@
     const m = $('#introMult');
     m.hidden = r.mult <= 1;
     m.textContent = r.mult === 2 ? 'DOUBLE POINTS · ×2' : r.mult === 3 ? 'TRIPLE POINTS · ×3' : '×' + r.mult;
-    $('#introCat').innerHTML = 'Topic: <b>' + esc(catName(r.cat)) + '</b>';
+    $('#introCat').innerHTML = 'Topic: <b>' + esc(catName(r.cat)) + '</b>' +
+      (s.settings.starts === 'turns' ? ' &nbsp;·&nbsp; <b>' + esc(s.teams[SSEngine.upcomingStarter(s)].name) + '</b> play first' : '');
     const sc = s.teams;
     const lead = sc[0].score === sc[1].score ? -1 : (sc[0].score > sc[1].score ? 0 : 1);
     $('#introScore').innerHTML = r.no > 1 || r.tiebreak
@@ -820,7 +821,7 @@
         case 'foWin': laterIf(900, n => n.round.phase === 'faceoff' && n.round.faceoff.step === 'decide', () => { SSSound.play('chime'); banner('FACE-OFF WON', T(f.team), 'Play or pass?', { dur: 2.2 }); }); break;
         case 'control':
           SSSound.play('whoosh');
-          toast(f.passed ? T(1 - f.team) + ' passed — over to ' + T(f.team) : T(f.team) + ' — your turn to play!');
+          toast(f.turns ? T(f.team) + ' play this round!' : f.passed ? T(1 - f.team) + ' passed — over to ' + T(f.team) : T(f.team) + ' — your turn to play!');
           break;
         case 'steal': laterIf(1400, n => n.round.phase === 'steal', () => { SSSound.play('steal'); banner('STEAL CHANCE', T(f.team), 'One guess for ' + (s.round.bank * s.round.mult) + ' points', { red: true, dur: 2.8 }); }); break;
         case 'roundWin':
@@ -950,6 +951,7 @@
       '<div class="set-row"><div class="lbl">Sound</div>' + tg('sound', 'Sound effects', 'Buzzers, dings and music stings') + '</div>' +
       '<div class="set-row"><div class="lbl">Music</div>' + tg('music', 'Lobby music', 'Soft music on the welcome and winner screens') + '</div>' +
       '<div class="set-row"><div class="lbl">Volume · ' + Math.round(st.volume * 100) + '%</div><input class="range" type="range" min="0" max="100" step="5" id="setVol" value="' + Math.round(st.volume * 100) + '"><div class="seg"><button data-act="testSound">▶ Test sound</button></div></div>' +
+      '<div class="set-row"><div class="lbl">Who answers first each round</div>' + seg('starts', [['faceoff', 'Face-off (tap first)'], ['turns', 'Take turns']]) + '</div>' +
       '<div class="set-row"><div class="lbl">✕ sound (wrong answer)</div>' + seg('strikeSound', [['beep', 'Beep-beep'], ['uhoh', 'Uh-oh'], ['bonk', 'Bonk-bonk']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Rounds per game</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic ×1 ×2 ×3'], ['rising', 'Rising'], ['flat', 'All ×1']]) + '</div>' +

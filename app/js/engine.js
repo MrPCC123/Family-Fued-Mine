@@ -70,7 +70,8 @@
     keyBuzzers: true,         // laptop Left Shift / Right Shift act as face-off buzzers
     phoneBuzzers: false,      // players can use their phones as buzzers
     reduceMotion: false,
-    strikeSound: 'beep'       // the ✕ sound: beep (beep-beeep) | uhoh | bonk
+    strikeSound: 'beep',      // the ✕ sound: beep (beep-beeep) | uhoh | bonk
+    starts: 'faceoff'         // who answers first each round: faceoff (tap first) | turns (teams take turns)
   };
   const STRIKE_SOUNDS = ['beep', 'uhoh', 'bonk'];
 
@@ -105,6 +106,7 @@
     if (isNaN(s.volume)) s.volume = DEFAULTS.volume;
     ['music', 'showQR', 'arabic', 'keyBuzzers', 'phoneBuzzers', 'reduceMotion'].forEach(k => { s[k] = !!s[k]; });
     if (STRIKE_SOUNDS.indexOf(s.strikeSound) < 0) s.strikeSound = DEFAULTS.strikeSound;
+    if (s.starts !== 'turns') s.starts = 'faceoff';
     return s;
   }
 
@@ -459,6 +461,24 @@
     }
   }
 
+  /** Take-turns mode: the team that starts this round (Team 1 first, then they alternate). */
+  function upcomingStarter(s) {
+    const r = s.round;
+    if (r && (r.starter === 0 || r.starter === 1)) return r.starter;
+    return s.lastStarter === 0 || s.lastStarter === 1 ? 1 - s.lastStarter : 0;
+  }
+
+  /** Take-turns mode: skip the face-off and play-or-pass; this round's team plays straight away. */
+  function startTurn(s, fx) {
+    const r = s.round;
+    if (!r || r.phase !== 'faceoff' || r.faceoff.step !== 'buzz' || r.answers.some(a => a.shown)) return;
+    const team = upcomingStarter(s);
+    r.starter = team; s.lastStarter = team; r.turns = true;
+    r.faceoff.step = 'decide'; r.faceoff.winner = team;
+    r.control = team; r.phase = 'play'; r.strikes = 0;
+    fx.push({ k: 'control', team: team, turns: true });
+  }
+
   function resolveFaceoff(r, fx) {
     const fo = r.faceoff;
     const t = fo.tries;
@@ -545,11 +565,12 @@
   const H = {
     ping() { return false; },
 
-    settings(s, c) {
+    settings(s, c, ctx) {
       const next = sanitizeSettings(Object.assign({}, s.settings, c.settings || {}));
       s.settings = next;
       s.teams.forEach((t, i) => { t.name = next.teams[i]; });
       if (s.screen === 'lobby') s.teams.forEach(t => { t.score = 0; });
+      if (next.starts === 'turns' && s.screen === 'board') startTurn(s, ctx.fx);
     },
 
     start(s, c, ctx) {
@@ -558,6 +579,7 @@
       s.endNow = false;
       s.log = [];
       s.clock = null;
+      s.lastStarter = null;
       s.startedAt = Date.now();
       advance(ctx.eng, s, ctx.fx);
     },
@@ -565,7 +587,7 @@
     lobby(s) {
       s.screen = 'lobby';
       s.round = null; s.ln = null; s.winner = null; s.roundNo = 0; s.extra = 0; s.gameQ = []; s.endNow = false;
-      s.log = []; s.clock = null;
+      s.log = []; s.clock = null; s.lastStarter = null;
       s.teams = s.settings.teams.map(n => ({ name: n, score: 0 }));
     },
 
@@ -573,6 +595,18 @@
       if (s.screen !== 'intro') return false;
       s.screen = 'board';
       ctx.fx.push({ k: 'question' });
+      if (s.settings.starts === 'turns') startTurn(s, ctx.fx);
+    },
+
+    /** Take-turns mode: let the other team start this round (before any answer or ✕). */
+    starter(s, c, ctx) {
+      const r = s.round;
+      if (!r || s.settings.starts !== 'turns') return false;
+      if (s.screen === 'intro') { r.starter = 1 - upcomingStarter(s); return; }
+      if (s.screen !== 'board' || r.phase !== 'play' || !r.turns || r.strikes > 0 || r.answers.some(a => a.shown)) return false;
+      const team = 1 - r.control;
+      r.starter = team; s.lastStarter = team; r.control = team; r.faceoff.winner = team;
+      ctx.fx.push({ k: 'control', team: team, turns: true });
     },
 
     /** Contextual "continue" (Space/Enter on the board, big button on the phone). */
@@ -738,7 +772,9 @@
       if (c.id && ctx.eng.bankIndex.get(c.id)) opts.q = ctx.eng.bankIndex.get(c.id);
       const nr = makeRound(ctx.eng, s, opts);
       nr.mult = r.mult;
+      if (r.starter === 0 || r.starter === 1) nr.starter = r.starter;      // same team still starts
       s.round = nr;
+      if (s.screen === 'board' && s.settings.starts === 'turns') startTurn(s, []);
       ctx.fx.push({ k: 'swap' });
     },
 
@@ -942,6 +978,7 @@
   Engine.multiplierFor = multiplierFor;
   Engine.lnTotal = lnTotal;
   Engine.stepKey = stepKey;
+  Engine.upcomingStarter = upcomingStarter;
   Engine.LS = LS;
   global.SSEngine = Engine;
 })(typeof window !== 'undefined' ? window : globalThis);

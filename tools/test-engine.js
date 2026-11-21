@@ -167,6 +167,56 @@ test('step key: changes between steps, not with reveals or strikes inside a step
   assert.notStrictEqual(K(), play, 'the 3rd strike moves on to the steal');
 });
 
+test('take turns: no face-off, teams alternate rounds, the starter can be swapped', () => {
+  const g = newGame({ rounds: 4, starts: 'turns' });
+  const E = g.ctx.SSEngine;
+  g.eng.dispatch({ c: 'start' });
+  assert.strictEqual(E.upcomingStarter(g.s()), 0, 'Team 1 starts round 1');
+  g.eng.dispatch({ c: 'show' });
+  let r = g.s().round;
+  assert.strictEqual(r.phase, 'play', 'straight into playing');
+  assert.strictEqual(r.control, 0);
+  assert.strictEqual(g.eng.dispatch({ c: 'buzz', team: 1 }), false, 'no face-off');
+  // finish round 1 (steal fails), round 2 is Team 2's
+  for (let k = 0; k < 4; k++) g.eng.dispatch({ c: 'wrong' });
+  assert.strictEqual(g.s().round.winner, 0);
+  g.eng.dispatch({ c: 'next' });
+  assert.strictEqual(E.upcomingStarter(g.s()), 1, 'Team 2 starts round 2');
+  // swap at the intro: Team 1 starts round 2 instead…
+  g.eng.dispatch({ c: 'starter' });
+  assert.strictEqual(E.upcomingStarter(g.s()), 0);
+  g.eng.dispatch({ c: 'show' });
+  assert.strictEqual(g.s().round.control, 0);
+  // …and swap back on the board before any answer
+  g.eng.dispatch({ c: 'starter' });
+  assert.strictEqual(g.s().round.control, 1);
+  g.eng.dispatch({ c: 'reveal', i: 0 });
+  assert.strictEqual(g.eng.dispatch({ c: 'starter' }), false, 'no swapping once answers are on the board');
+  // undo goes back to before the reveal; the round still belongs to Team 2
+  g.eng.dispatch({ c: 'undo' });
+  assert.strictEqual(g.s().round.control, 1);
+  // clear the board; round 3 alternates from who actually played (Team 2) → Team 1
+  r = g.s().round;
+  r.answers.forEach((a, i) => g.eng.dispatch({ c: 'reveal', i }));
+  assert.strictEqual(g.s().round.why, 'clear');
+  g.eng.dispatch({ c: 'next' });
+  assert.strictEqual(E.upcomingStarter(g.s()), 0, 'round 3 goes to Team 1');
+  // swapping the question keeps the same starter
+  g.eng.dispatch({ c: 'show' });
+  g.eng.dispatch({ c: 'swap' });
+  assert.strictEqual(g.s().round.phase, 'play');
+  assert.strictEqual(g.s().round.control, 0, 'still Team 1 after a question swap');
+});
+
+test('switching to take turns during a fresh face-off starts the turn', () => {
+  const g = newGame({ rounds: 3 });
+  g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
+  assert.strictEqual(g.s().round.phase, 'faceoff');
+  g.eng.dispatch({ c: 'settings', settings: { starts: 'turns' } });
+  assert.strictEqual(g.s().round.phase, 'play');
+  assert.strictEqual(g.s().round.control, 0);
+});
+
 test('player buzzer only counts the first press', () => {
   const g = newGame();
   g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
