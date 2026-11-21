@@ -342,7 +342,15 @@ async function step(name, fn) {
     try { await board.screenshot({ path: path.join(SHOTS, 'failure-board.png') }); await host.screenshot({ path: path.join(SHOTS, 'failure-host.png') }); } catch (err) { /* ignore */ }
   }
   console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}` + (errors.length ? '\nPage errors:\n  ' + errors.join('\n  ') : ''));
-  await browser.close();
+  await closeBrowser();
   try { fs.rmSync(PROFILE, { recursive: true, force: true }); } catch (e) { /* chrome may still hold files */ }
   cleanup();
-})().catch(async e => { console.error(e); process.exitCode = 1; try { if (browser) await browser.close(); } catch (err) { /* ignore */ } cleanup(); });
+  process.exit(process.exitCode || 0);
+})().catch(async e => { console.error(e); process.exitCode = 1; await closeBrowser(); cleanup(); process.exit(1); });
+
+// closing headless Chrome can hang: give it 3 s, then make sure it's gone
+async function closeBrowser() {
+  if (!browser) return;
+  await Promise.race([browser.close().catch(() => {}), wait(3000)]);
+  try { const p = browser.process(); if (p && !p.killed) p.kill(); } catch (e) { /* gone */ }
+}

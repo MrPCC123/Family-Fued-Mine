@@ -16,7 +16,7 @@ const AR = sandbox.window.SS_QUESTIONS_AR || {};
 const ANS_AR = sandbox.window.SS_ANSWERS_AR || {};
 const ansAr = sandbox.window.SSAnswerAr;
 
-const CATS = ['arab', 'world', 'food', 'home', 'kids', 'modern', 'travel'];
+const CATS = ['world', 'food', 'home', 'kids', 'modern', 'travel', 'nature', 'fun', 'arab'];
 const errors = [], warnings = [];
 const ids = new Set();
 const qTexts = new Map();

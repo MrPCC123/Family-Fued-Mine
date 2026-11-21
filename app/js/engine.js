@@ -18,15 +18,20 @@
   };
 
   const CATEGORIES = [
-    { id: 'arab', name: 'Home & Heritage', sub: 'UAE · Palestine · Jordan & the Arab world' },
-    { id: 'world', name: 'Around the World', sub: 'Everyday life, anywhere' },
+    { id: 'world', name: 'Everyday Life', sub: 'Things everyone knows' },
     { id: 'food', name: 'Food & Drink', sub: 'Snacks, dishes & drinks' },
-    { id: 'home', name: 'Family & Home', sub: 'Parents, chores & guests' },
+    { id: 'home', name: 'Family & Home', sub: 'Parents, kids & guests' },
     { id: 'kids', name: 'Kids & School', sub: 'Great with younger players' },
     { id: 'modern', name: 'Phones & Modern Life', sub: 'Apps, Wi-Fi & gadgets' },
     { id: 'travel', name: 'Travel & Places', sub: 'Airports, holidays & landmarks' },
+    { id: 'nature', name: 'Animals & Nature', sub: 'Pets, wild animals & the outdoors' },
+    { id: 'fun', name: 'Sports, Games & Fun', sub: 'Sports, hobbies & free time' },
+    { id: 'arab', name: 'Home & Heritage', sub: 'A small sprinkle of UAE · Palestine · Jordan' },
     { id: 'custom', name: 'Our Family', sub: 'Your own questions' }
   ];
+  // topics added after a settings file may have been saved: switched on once for existing players
+  const NEW_TOPICS = { 2: ['nature', 'fun'] };
+  const TOPICS_V = 2;
   const AUTO_POINTS = [36, 24, 15, 10, 7, 4, 3, 1];
 
   /** Clean up user-written questions: 2–8 answers, points descending (auto if blank). */
@@ -96,6 +101,9 @@
     if (['classic', 'flat', 'rising'].indexOf(s.scoring) < 0) s.scoring = 'classic';
     const valid = new Set(CATEGORIES.map(c => c.id));
     s.cats = (Array.isArray(s.cats) ? s.cats : DEFAULTS.cats).filter(c => valid.has(c));
+    const tv = parseInt(s.topicsV, 10) || 1;
+    Object.keys(NEW_TOPICS).forEach(v => { if (tv < Number(v)) NEW_TOPICS[v].forEach(c => { if (s.cats.indexOf(c) < 0) s.cats.push(c); }); });
+    s.topicsV = TOPICS_V;
     if (!s.cats.length) s.cats = DEFAULTS.cats.slice();
     s.lightning = !!s.lightning;
     s.target = clamp(parseInt(s.target, 10) || 200, 50, 400);
@@ -990,7 +998,7 @@
     quick: { label: 'Quick', sub: '3 rounds · ~15 min', settings: { rounds: 3, scoring: 'classic', lightning: true } },
     classic: { label: 'Classic', sub: '4 rounds · ~25 min', settings: { rounds: 4, scoring: 'classic', lightning: true } },
     long: { label: 'Long', sub: '6 rounds · ~40 min', settings: { rounds: 6, scoring: 'classic', lightning: true } },
-    kids: { label: 'Kids', sub: 'Easy topics', settings: { rounds: 4, scoring: 'flat', lightning: true, target: 150, times: [25, 30], cats: ['kids', 'world', 'food', 'home', 'custom'] } }
+    kids: { label: 'Kids', sub: 'Easy topics', settings: { rounds: 4, scoring: 'flat', lightning: true, target: 150, times: [25, 30], cats: ['kids', 'world', 'food', 'home', 'nature', 'fun', 'custom'] } }
   };
   Engine.EMBLEMS = ['🦅', '🫒', '🐪', '🌴', '🦁', '🐎', '⭐', '🌙', '🔥', '☕', '💎', '🏆'];
   Engine.CATEGORIES = CATEGORIES;
