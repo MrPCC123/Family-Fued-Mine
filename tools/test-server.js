@@ -136,6 +136,15 @@ async function test(name, fn) {
     assert.strictEqual((await req('POST', '/api/custom?role=display&k=', { not: 'a list' })).status, 400);
   });
 
+  await test('played questions + finished games are kept in the data folder', async () => {
+    assert.deepStrictEqual((await req('GET', '/api/history')).json, {}, 'empty at first');
+    const hist = { v: 1, used: ['w-beach', 'f-pizza'], games: [{ id: 1, at: 2, teams: ['A', 'B'], scores: [10, 5], winner: 0 }] };
+    assert.strictEqual((await req('POST', '/api/history?role=display&k=', hist)).status, 200);
+    assert.ok(fs.existsSync(path.join(DATA, 'history.json')));
+    assert.deepStrictEqual((await req('GET', '/api/history')).json, hist);
+    assert.strictEqual((await req('POST', '/api/history?role=display&k=', ['a list'])).status, 400);
+  });
+
   console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}`);
   server.kill();
   try { fs.rmSync(DATA, { recursive: true, force: true }); } catch (e) { /* ignore */ }

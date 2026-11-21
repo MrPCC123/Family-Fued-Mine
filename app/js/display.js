@@ -42,7 +42,7 @@
         try { const saved = parseInt(localStorage.getItem('ss.v1.addrIdx'), 10); if (saved >= 0 && saved < info.urls.length) info.idx = saved; } catch (e) { /* ignore */ }
       })
       .catch(() => { /* opened from a static server without the API */ })
-      .then(() => { info.loaded = true; renderQR(); broadcast(); loadCustomFile(); });
+      .then(() => { info.loaded = true; renderQR(); broadcast(); loadCustomFile(); loadHistoryFile(); });
   }
 
   /* Family questions are also kept in a file next to the game (via the local
@@ -65,6 +65,31 @@
         else if (!list.length && engine.custom.length) saveCustomFile();   // first run: move browser copy into the file
       })
       .catch(() => {});
+  }
+
+  /* Played questions + finished games are kept in the game folder too, so questions don't
+     repeat in another browser or after browser data is cleared. Played anywhere = played. */
+  let historyReady = false, historyTimer = null;
+  function loadHistoryFile() {
+    if (!info.http || !info.server) { historyReady = true; return; }
+    fetch('/api/history', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(data => {
+        const res = engine.mergeHistory(data);
+        historyReady = true;
+        if (res.extra) saveHistoryFile();               // this browser knew games/questions the file didn't
+        if (res.changed) { renderHof(); broadcast(); }
+      })
+      .catch(() => { historyReady = true; });
+  }
+  function saveHistoryFile() {
+    if (!info.http || !info.server) return;
+    clearTimeout(historyTimer);
+    historyTimer = setTimeout(() => {
+      fetch('/api/history?role=display&k=' + encodeURIComponent(info.key), {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(engine.historyData())
+      }).catch(() => {});
+    }, 800);
   }
 
   function renderQR() {
@@ -239,6 +264,7 @@
   /* ================================================================== */
   /* engine                                                             */
   const engine = new SSEngine(BANK, { onChange: (s, fx, prev) => { render(s, prev, fx); playFx(fx, s, prev); broadcast(); } });
+  engine.onHistory = () => { if (historyReady) saveHistoryFile(); };   // keep the game folder's copy up to date
 
   /* ================================================================== */
   /* text fitting                                                       */

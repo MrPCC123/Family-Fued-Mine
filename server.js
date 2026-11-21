@@ -248,6 +248,27 @@ async function apiCustomPut(req, res, url) {
   json(res, { ok: true, count: list.length });
 }
 
+/* ---------- played questions + finished games, kept in a file (no repeats across browsers) ---------- */
+const HISTORY_FILE = path.join(DATA_DIR, 'history.json');
+function apiHistoryGet(req, res) {
+  fs.readFile(HISTORY_FILE, 'utf8', (err, txt) => {
+    if (err) return json(res, {});
+    try { const o = JSON.parse(txt); json(res, o && typeof o === 'object' && !Array.isArray(o) ? o : {}); } catch (e) { json(res, {}); }
+  });
+}
+async function apiHistoryPut(req, res, url) {
+  if (!authorised('display', url.searchParams.get('k') || '', req)) return json(res, { error: 'not allowed' }, 403);
+  let o;
+  try { o = JSON.parse(await readBody(req, 512 * 1024)); } catch (e) { return json(res, { error: 'bad body' }, 400); }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return json(res, { error: 'expected an object' }, 400);
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(HISTORY_FILE + '.tmp', JSON.stringify(o));
+    fs.renameSync(HISTORY_FILE + '.tmp', HISTORY_FILE);
+  } catch (e) { return json(res, { error: 'could not save' }, 500); }
+  json(res, { ok: true });
+}
+
 /* ---------- server ---------- */
 function createServer(port) {
   const server = http.createServer((req, res) => {
@@ -261,6 +282,8 @@ function createServer(port) {
     if (p === '/api/send' && req.method === 'POST') return apiSend(req, res, url).catch(() => json(res, { error: 'failed' }, 500));
     if (p === '/api/custom' && req.method === 'GET') return apiCustomGet(req, res);
     if (p === '/api/custom' && req.method === 'POST') return apiCustomPut(req, res, url).catch(() => json(res, { error: 'failed' }, 500));
+    if (p === '/api/history' && req.method === 'GET') return apiHistoryGet(req, res);
+    if (p === '/api/history' && req.method === 'POST') return apiHistoryPut(req, res, url).catch(() => json(res, { error: 'failed' }, 500));
     if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, 'Method not allowed');
     return serveStatic(req, res, p);
   });

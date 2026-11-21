@@ -201,6 +201,24 @@ function Handle-Client($Client) {
         return
     }
 
+    if ($path -eq '/api/history') {
+        # played questions + finished games, so questions don't repeat across browsers
+        $historyFile = Join-Path $DataDir 'history.json'
+        if ($req.Method -eq 'POST') {
+            if (-not (Test-Authorised 'display' $q['k'] $remote)) { Send-Json $stream 403 '{"error":"not allowed"}'; return }
+            $raw = $req.Body.Trim()
+            if (-not $raw.StartsWith('{')) { Send-Json $stream 400 '{"error":"expected an object"}'; return }
+            [System.IO.File]::WriteAllText($historyFile, $raw, $Utf8)
+            Send-Json $stream 200 '{"ok":true}'
+        } else {
+            $txt = '{}'
+            if (Test-Path $historyFile) { $txt = [System.IO.File]::ReadAllText($historyFile, $Utf8).Trim() }
+            if (-not $txt.StartsWith('{')) { $txt = '{}' }
+            Send-Json $stream 200 $txt
+        }
+        return
+    }
+
     # ---- static files
     $rel = $Routes[$path]
     if (-not $rel) { $rel = [Uri]::UnescapeDataString($path) }

@@ -308,6 +308,10 @@ async function step(name, fn) {
       await waitFor(board, () => document.querySelector('#scr-final.active') && document.querySelectorAll('#finRounds span').length === 3, null, 'final + 3 round chips');
       const games = await board.evaluate(() => window.SSDisplay.engine.games.length);
       assert.strictEqual(games, 1);
+      // …and kept in the game folder too (so questions don't repeat in another browser)
+      const played = await board.evaluate(() => window.SSDisplay.engine.state.gameQ);
+      await waitFor(host, ids => fetch('/api/history', { cache: 'no-store' }).then(r => r.json())
+        .then(h => (h.games || []).length === 1 && ids.every(id => (h.used || []).indexOf(id) >= 0)), played, 'history file has the game and its questions', 8000);
       await wait(1200);
       await board.screenshot({ path: path.join(SHOTS, '03-final.png') });
     });

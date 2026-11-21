@@ -183,7 +183,7 @@
 
     /* ---------- finished-games history (family rivalry) ---------- */
     get games() { return load(LS.games, []); }
-    setGames(list) { save(LS.games, Array.isArray(list) ? list.slice(-60) : []); }
+    setGames(list) { save(LS.games, Array.isArray(list) ? list.slice(-60) : []); this.historyChanged(); }
     recordGame() {
       const s = this.s;
       if (!s.startedAt) return;
@@ -210,9 +210,33 @@
       save(LS.hist, this.history.slice(-50));
       save(LS.settings, this.s.settings);
     }
-    markUsed(id) { this.used.add(id); save(LS.used, Array.from(this.used)); }
-    unmarkUsed(id) { this.used.delete(id); save(LS.used, Array.from(this.used)); }
-    resetUsed() { this.used.clear(); save(LS.used, []); }
+    markUsed(id) { this.used.add(id); this.saveUsed(); }
+    unmarkUsed(id) { this.used.delete(id); this.saveUsed(); }
+    resetUsed() { this.used.clear(); this.saveUsed(); }
+    saveUsed() { save(LS.used, Array.from(this.used)); this.historyChanged(); }
+
+    /* The played list and finished games are also kept in a file in the game folder (via the
+       board and the local server), so questions don't repeat when the browser changes or its
+       data is cleared. */
+    historyChanged() { try { if (this.onHistory) this.onHistory(); } catch (e) { /* ignore */ } }
+    historyData() { return { v: 1, used: Array.from(this.used), games: this.games }; }
+    /** Merge the file's history into this browser's: played anywhere = played. */
+    mergeHistory(data) {
+      const out = { changed: false, extra: false };
+      if (!data || typeof data !== 'object') return out;
+      const fileUsed = new Set((Array.isArray(data.used) ? data.used : []).filter(x => typeof x === 'string'));
+      fileUsed.forEach(id => { if (!this.used.has(id)) { this.used.add(id); out.changed = true; } });
+      this.used.forEach(id => { if (!fileUsed.has(id)) out.extra = true; });
+      if (out.changed) save(LS.used, Array.from(this.used));
+      const mine = this.games;
+      const byId = new Map(mine.map(g => [g.id, g]));
+      const fileGames = (Array.isArray(data.games) ? data.games : []).filter(g => g && typeof g === 'object' && g.id);
+      fileGames.forEach(g => { if (!byId.has(g.id)) { byId.set(g.id, g); out.changed = true; } });
+      const fileIds = new Set(fileGames.map(g => g.id));
+      if (mine.some(g => !fileIds.has(g.id))) out.extra = true;
+      if (out.changed) save(LS.games, Array.from(byId.values()).sort((a, b) => (a.at || 0) - (b.at || 0)).slice(-60));
+      return out;
+    }
 
     stats() {
       const cats = new Set(this.s.settings.cats);
@@ -244,7 +268,7 @@
       if (!fresh.length) {
         // every question in these topics has been played — start the cycle again
         pool.forEach(q => this.used.delete(q.id));
-        save(LS.used, Array.from(this.used));
+        this.saveUsed();
         fresh = pool.slice();
       }
       if (opts.maxAnswers) {
@@ -261,14 +285,14 @@
         if (f.length) fresh = f;
       }
       // Pick a topic first (avoiding topics already played this game) for variety,
-      // with a little extra weight on the home & heritage questions.
+      // the family's own questions a little more often, and Home & Heritage only as a sprinkle.
       const playedCats = new Set((s.gameQ || []).map(id => (this.bankIndex.get(id) || {}).cat));
       const byCat = {};
       fresh.forEach(q => { (byCat[q.cat] = byCat[q.cat] || []).push(q); });
       let catIds = Object.keys(byCat);
       const unplayed = catIds.filter(c => !playedCats.has(c));
       if (unplayed.length) catIds = unplayed;
-      const weights = catIds.map(c => (c === 'custom' ? 2.2 : c === 'arab' ? 1.6 : 1));
+      const weights = catIds.map(c => (c === 'custom' ? 2.2 : c === 'arab' ? 0.7 : 1));
       let r = Math.random() * weights.reduce((a, b) => a + b, 0);
       let cat = catIds[0];
       for (let i = 0; i < catIds.length; i++) { r -= weights[i]; if (r <= 0) { cat = catIds[i]; break; } }
@@ -299,7 +323,7 @@
         }
       }
       out.forEach(q => this.used.add(q.id));
-      save(LS.used, Array.from(this.used));
+      this.saveUsed();
       return out;
     }
 

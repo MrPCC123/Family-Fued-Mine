@@ -217,6 +217,24 @@ test('switching to take turns during a fresh face-off starts the turn', () => {
   assert.strictEqual(g.s().round.control, 0);
 });
 
+test('history from the game folder merges with the browser: played anywhere = played', () => {
+  const g = newGame();
+  g.eng.markUsed('a'); g.eng.markUsed('b');
+  let saves = 0;
+  g.eng.onHistory = () => { saves++; };
+  const res = g.eng.mergeHistory({ used: ['b', 'c'], games: [{ id: 7, at: 5, teams: ['X', 'Y'], scores: [1, 0], winner: 0 }] });
+  assert.ok(res.changed, 'the file added something');
+  assert.ok(res.extra, 'this browser knew something the file did not');
+  assert.ok(['a', 'b', 'c'].every(id => g.eng.used.has(id)));
+  assert.strictEqual(g.eng.games.length, 1);
+  assert.strictEqual(JSON.stringify(g.eng.historyData().used.sort()), JSON.stringify(['a', 'b', 'c']));
+  g.eng.markUsed('d');
+  assert.strictEqual(saves, 1, 'changes are reported so the board can save the file');
+  const again = g.eng.mergeHistory(g.eng.historyData());
+  assert.ok(!again.changed && !again.extra, 'merging the same history is a no-op');
+  assert.strictEqual(JSON.stringify(g.eng.mergeHistory(null)), JSON.stringify({ changed: false, extra: false }));
+});
+
 test('player buzzer only counts the first press', () => {
   const g = newGame();
   g.eng.dispatch({ c: 'start' }); g.eng.dispatch({ c: 'show' });
