@@ -552,11 +552,15 @@ test('settings are sanitised', () => {
   assert.ok(st.teams[1].length <= 22);
   assert.strictEqual(st.cats.length, g.ctx.SSEngine.CATEGORIES.length);
   assert.strictEqual(st.volume, 1);
-  assert.strictEqual(st.strikeSound, 'beep', 'default ✕ sound');
-  g.eng.dispatch({ c: 'settings', settings: { strikeSound: 'uhoh' } });
-  assert.strictEqual(g.s().settings.strikeSound, 'uhoh');
+  assert.strictEqual(st.strikeSound, 'gameshow', 'default ✕ sound');
+  g.eng.dispatch({ c: 'settings', settings: { strikeSound: 'marimba' } });
+  assert.strictEqual(g.s().settings.strikeSound, 'marimba');
   g.eng.dispatch({ c: 'settings', settings: { strikeSound: 'horror' } });
-  assert.strictEqual(g.s().settings.strikeSound, 'beep', 'unknown ✕ sound falls back to the default');
+  assert.strictEqual(g.s().settings.strikeSound, 'gameshow', 'unknown ✕ sound falls back to the default');
+  // an old saved default ("beep", before sfxV 2) moves to the new default once; a fresh choice of beep stays
+  const old = g.ctx.SSEngine.sanitizeSettings({ strikeSound: 'beep' });
+  assert.strictEqual(old.strikeSound, 'gameshow');
+  assert.strictEqual(g.ctx.SSEngine.sanitizeSettings({ strikeSound: 'beep', sfxV: 2 }).strikeSound, 'beep');
 });
 
 console.log(`\n${passed} passed${process.exitCode ? ', some FAILED' : ''}`);

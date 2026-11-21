@@ -75,10 +75,10 @@
     keyBuzzers: true,         // laptop Left Shift / Right Shift act as face-off buzzers
     phoneBuzzers: false,      // players can use their phones as buzzers
     reduceMotion: false,
-    strikeSound: 'beep',      // the ✕ sound: beep (beep-beeep) | uhoh | bonk
+    strikeSound: 'gameshow',  // the ✕ sound: gameshow | horn | marimba | bubble | beep
     starts: 'faceoff'         // who answers first each round: faceoff (tap first) | turns (teams take turns)
   };
-  const STRIKE_SOUNDS = ['beep', 'uhoh', 'bonk'];
+  const STRIKE_SOUNDS = ['gameshow', 'horn', 'marimba', 'bubble', 'beep'];
 
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -113,6 +113,9 @@
     s.volume = clamp(Number(s.volume), 0, 1);
     if (isNaN(s.volume)) s.volume = DEFAULTS.volume;
     ['music', 'showQR', 'arabic', 'keyBuzzers', 'phoneBuzzers', 'reduceMotion'].forEach(k => { s[k] = !!s[k]; });
+    // the ✕ sound's old default ("beep", which the family didn't like) moves to the new default once
+    if ((parseInt(s.sfxV, 10) || 1) < 2 && s.strikeSound === 'beep') s.strikeSound = DEFAULTS.strikeSound;
+    s.sfxV = 2;
     if (STRIKE_SOUNDS.indexOf(s.strikeSound) < 0) s.strikeSound = DEFAULTS.strikeSound;
     if (s.starts !== 'turns') s.starts = 'faceoff';
     return s;

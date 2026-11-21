@@ -978,7 +978,7 @@
       '<div class="set-row"><div class="lbl">Music</div>' + tg('music', 'Lobby music', 'Soft music on the welcome and winner screens') + '</div>' +
       '<div class="set-row"><div class="lbl">Volume · ' + Math.round(st.volume * 100) + '%</div><input class="range" type="range" min="0" max="100" step="5" id="setVol" value="' + Math.round(st.volume * 100) + '"><div class="seg"><button data-act="testSound">▶ Test sound</button></div></div>' +
       '<div class="set-row"><div class="lbl">Who answers first each round</div>' + seg('starts', [['faceoff', 'Face-off (tap first)'], ['turns', 'Take turns']]) + '</div>' +
-      '<div class="set-row"><div class="lbl">✕ sound (wrong answer)</div>' + seg('strikeSound', [['beep', 'Beep-beep'], ['uhoh', 'Uh-oh'], ['bonk', 'Bonk-bonk']]) + '</div>' +
+      '<div class="set-row"><div class="lbl">✕ sound (wrong answer)</div>' + seg('strikeSound', [['gameshow', 'Game show'], ['horn', 'Soft horn'], ['marimba', 'Marimba'], ['bubble', 'Bubble'], ['beep', 'Beep-beep']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Rounds per game</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']]) + '</div>' +
       '<div class="set-row"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic ×1 ×2 ×3'], ['rising', 'Rising'], ['flat', 'All ×1']]) + '</div>' +
       '<div class="set-row full"><div class="lbl">Question topics · ' + stats.fresh + ' of ' + stats.pool + ' not played yet</div><div class="seg">' +

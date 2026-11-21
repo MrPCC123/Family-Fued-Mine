@@ -62,48 +62,141 @@
     osc.start(t0); osc.stop(t0 + dur + 0.05);
   }
 
-  /**
-   * One friendly note for the ✕ sound: clear mid-range tones (no deep layer, no buzzer
-   * rasp), quick soft start and a smooth fade. layers = [[frequency multiple, wave, level]].
-   * pluck: decays like a struck key instead of holding.
+  /* ---------- the ✕ (wrong answer) sounds ----------
+   * Five styles, all in the game-show rhythm: a short note, then a longer one (host menu → ✕ sound).
+   * Friendly by design (from UI-sound practice: "inform, don't punish"):
+   *  • every layer is an exact harmonic of the note, so nothing beats against anything (no rasp)
+   *  • the bright, gritty top is filtered off; edges are soft (no clicks, no hard cut-offs)
+   *  • the pitch sits in the middle register: low notes read as gloomy, high ones as shrill
+   *  • a touch of room reverb, so they sound produced rather than like a toy's beep
    */
-  function note(t, dur, f, fEnd, vol, layers, cutoff, pluck) {
+  let roomIn = null;
+  /** A small, warm room (generated impulse response), shared by the ✕ sounds. */
+  function room() {
+    const c = ensure();
+    if (roomIn) return roomIn;
+    const len = Math.round(c.sampleRate * 0.8);
+    const ir = c.createBuffer(2, len, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.4);
+    }
+    const conv = c.createConvolver();
+    conv.buffer = ir;
+    const damp = c.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 3500;   // a soft room, no hiss
+    const wet = c.createGain(); wet.gain.value = 0.35;
+    roomIn = c.createGain();
+    roomIn.connect(conv); conv.connect(damp); damp.connect(wet); wet.connect(master);
+    return roomIn;
+  }
+  const sendRoom = (node, amount) => {
+    if (!amount) return;
+    const g = ensure().createGain(); g.gain.value = amount;
+    node.connect(g); g.connect(room());
+  };
+
+  /**
+   * One note made of exact harmonics → a low-pass filter → a soft envelope.
+   * o = { t, dur, f, fEnd?, vol, layers: [[multiple, wave, level]], cut, q?, bloom? (s: the filter opens
+   *       then settles, like a horn), att?, rel?, vib? ([rate Hz, depth]) fading in, drop? (start this
+   *       many times higher and fall onto the note, a "bloop"), room? }
+   */
+  function voice(o) {
+    const c = ensure();
+    if (!c || !enabled) return;
+    const t0 = c.currentTime + (o.t || 0), dur = o.dur;
+    const att = o.att || 0.014, rel = o.rel || 0.08;
+    const out = c.createGain();
+    out.gain.setValueAtTime(0.0001, t0);
+    out.gain.linearRampToValueAtTime(o.vol, t0 + att);
+    out.gain.setValueAtTime(o.vol, Math.max(t0 + att, t0 + dur - rel));
+    out.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+    const lp = c.createBiquadFilter();
+    lp.type = 'lowpass'; lp.Q.value = o.q || 0.7;
+    if (o.bloom) {
+      lp.frequency.setValueAtTime(o.cut * 0.4, t0);
+      lp.frequency.linearRampToValueAtTime(o.cut, t0 + o.bloom);
+      lp.frequency.setTargetAtTime(o.cut * 0.62, t0 + o.bloom, 0.1);
+    } else lp.frequency.value = o.cut;
+    o.layers.forEach(([mult, type, level]) => {
+      const osc = c.createOscillator();
+      osc.type = type;
+      const f0 = o.f * mult;
+      if (o.drop) {
+        osc.frequency.setValueAtTime(f0 * o.drop, t0);
+        osc.frequency.exponentialRampToValueAtTime(f0, t0 + 0.06);
+      } else osc.frequency.setValueAtTime(f0, t0);
+      if (o.fEnd) {
+        osc.frequency.setValueAtTime(f0, t0 + dur * 0.45);
+        osc.frequency.exponentialRampToValueAtTime(o.fEnd * mult, t0 + dur);
+      }
+      if (o.vib) {
+        const lfo = c.createOscillator(), depth = c.createGain();
+        lfo.frequency.value = o.vib[0];
+        depth.gain.setValueAtTime(0, t0);
+        depth.gain.linearRampToValueAtTime(f0 * o.vib[1], t0 + dur * 0.7);
+        lfo.connect(depth); depth.connect(osc.frequency);
+        lfo.start(t0); lfo.stop(t0 + dur + 0.1);
+      }
+      const g = c.createGain(); g.gain.value = level;
+      osc.connect(g); g.connect(lp);
+      osc.start(t0); osc.stop(t0 + dur + 0.25);
+    });
+    lp.connect(out); out.connect(master);
+    sendRoom(out, o.room);
+  }
+
+  /**
+   * A struck wooden bar, built like a real marimba: the note plus its 4th and 10th harmonics,
+   * the high ones fading fast (a soft "tock" that melts into a round tone).
+   */
+  function mallet(t, f, vol, ring, roomAmount) {
     const c = ensure();
     if (!c || !enabled) return;
     const t0 = c.currentTime + t;
     const out = c.createGain();
-    out.gain.setValueAtTime(0.0001, t0);
-    out.gain.linearRampToValueAtTime(vol, t0 + 0.012);
-    if (pluck) out.gain.setTargetAtTime(0.0001, t0 + 0.02, dur / 3.5);
-    else {
-      out.gain.setValueAtTime(vol, t0 + dur - 0.07);
-      out.gain.setTargetAtTime(0.0001, t0 + dur - 0.07, 0.025);
-    }
-    const lp = c.createBiquadFilter();
-    lp.type = 'lowpass'; lp.frequency.value = cutoff; lp.Q.value = 0.6;
-    layers.forEach(l => {
-      const o = c.createOscillator();
-      o.type = l[1];
-      o.frequency.setValueAtTime(f * l[0], t0);
-      if (fEnd !== f) o.frequency.exponentialRampToValueAtTime(fEnd * l[0], t0 + dur);
-      const g = c.createGain(); g.gain.value = l[2];
-      o.connect(g); g.connect(lp);
-      o.start(t0); o.stop(t0 + dur + 0.2);
+    out.gain.value = vol;
+    [[1, 1, ring], [4, 0.32, ring / 5], [10, 0.07, ring / 14]].forEach(([mult, level, decay]) => {
+      const osc = c.createOscillator(), g = c.createGain();
+      osc.frequency.value = f * mult;
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(level, t0 + 0.004);
+      g.gain.setTargetAtTime(0.0001, t0 + 0.005, decay);
+      osc.connect(g); g.connect(out);
+      osc.start(t0); osc.stop(t0 + decay * 7 + 0.05);
     });
-    lp.connect(out); out.connect(master);
+    out.connect(master);
+    sendRoom(out, roomAmount);
   }
-  const BEEP = [[1, 'triangle', 0.7], [1, 'square', 0.1], [2, 'sine', 0.16]];   // a clean, rounded beep
-  const SOFT = [[1, 'triangle', 0.75], [2, 'sine', 0.2]];
-  const KNOCK = [[1, 'sine', 0.8], [2.76, 'sine', 0.18]];                        // wood-block-ish overtone
 
-  /** The ✕ sounds (host menu → ✕ sound). All are short-then-long. */
+  const BUZZ = [[1, 'sawtooth', 0.5], [1, 'square', 0.26], [2, 'sine', 0.12]];   // warm buzzer: rich but in tune
+  const HORN = [[1, 'sawtooth', 0.62], [2, 'sawtooth', 0.14], [3, 'sine', 0.05]];
+  const BEEP = [[1, 'triangle', 0.7], [1, 'square', 0.1], [2, 'sine', 0.16]];
+  const BLOOP = [[1, 'sine', 0.85], [2, 'sine', 0.14]];
+
   const STRIKES = {
-    // beep… beeeep: same note twice, like a game-show "wrong" (E5)
-    beep() { note(0, 0.15, 659, 659, 0.38, BEEP, 2400); note(0.21, 0.5, 659, 640, 0.38, BEEP, 2400); },
-    // uh-oh: a playful step down (A5 → F5), the second note sliding a little lower
-    uhoh() { note(0, 0.16, 880, 870, 0.36, SOFT, 3000); note(0.22, 0.5, 698, 622, 0.36, SOFT, 3000); },
-    // bonk-bonk: two soft knocks (C6 → A5)
-    bonk() { note(0, 0.22, 1047, 990, 0.32, KNOCK, 4000, true); note(0.2, 0.6, 880, 800, 0.32, KNOCK, 4000, true); }
+    // the classic game-show "uh-uhh", softened: same note twice, a warm horn-like buzz (C4)
+    gameshow() {
+      voice({ t: 0, dur: 0.18, f: 262, vol: 0.29, layers: BUZZ, cut: 2700, q: 0.8, bloom: 0.025, att: 0.01, rel: 0.05, room: 0.15 });
+      voice({ t: 0.25, dur: 0.6, f: 262, vol: 0.29, layers: BUZZ, cut: 2700, q: 0.8, bloom: 0.03, att: 0.01, rel: 0.12, room: 0.15 });
+    },
+    // "wah-waah": a soft comedy horn stepping down, the long note sagging a little at the end
+    horn() {
+      voice({ t: 0, dur: 0.2, f: 349, vol: 0.34, layers: HORN, cut: 2100, bloom: 0.08, rel: 0.06, room: 0.2 });
+      voice({ t: 0.24, dur: 0.72, f: 311, fEnd: 277, vol: 0.34, layers: HORN, cut: 2100, bloom: 0.1, rel: 0.16, vib: [5.2, 0.012], room: 0.2 });
+    },
+    // two gentle marimba notes stepping down (E5 → C5)
+    marimba() { mallet(0, 659, 0.38, 0.12, 0.22); mallet(0.2, 523, 0.38, 0.22, 0.22); },
+    // two soft bubbles: "bloop… bloooop" (G5 → D5)
+    bubble() {
+      voice({ t: 0, dur: 0.15, f: 784, vol: 0.25, layers: BLOOP, cut: 4000, drop: 1.45, att: 0.008, rel: 0.05, room: 0.14 });
+      voice({ t: 0.2, dur: 0.45, f: 587, fEnd: 523, vol: 0.25, layers: BLOOP, cut: 4000, drop: 1.45, att: 0.008, rel: 0.14, room: 0.14 });
+    },
+    // beep… beeeep: a clean electronic beep (E5)
+    beep() {
+      voice({ t: 0, dur: 0.15, f: 659, vol: 0.28, layers: BEEP, cut: 2400, att: 0.01, rel: 0.05, room: 0.1 });
+      voice({ t: 0.21, dur: 0.5, f: 659, fEnd: 640, vol: 0.28, layers: BEEP, cut: 2400, att: 0.01, rel: 0.12, room: 0.1 });
+    }
   };
 
   /** Filtered noise burst (whooshes, shimmer). */
@@ -155,8 +248,8 @@
       hiss({ f1: 700, f2: 3000, dur: 0.18, vol: 0.035 });
       tone({ f: N.A5, t: 0.03, dur: 0.5, vol: 0.09 });
     },
-    /** wrong answer / strike: one of the friendly ✕ sounds (default: beep… beeeep) */
-    strike(style) { (STRIKES[style] || STRIKES.beep)(); },
+    /** wrong answer / strike: one of the friendly ✕ sounds (default: the softened game-show "uh-uhh") */
+    strike(style) { (STRIKES[style] || STRIKES.gameshow)(); },
     /** player buzzes in during the face-off */
     buzz(team) {
       const base = team === 1 ? 660 : 523;

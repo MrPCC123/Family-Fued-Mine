@@ -762,7 +762,7 @@
       tgl('sound', 'Sound effects', 'Played through the TV', st.sound) +
       tgl('music', 'Lobby music', 'Soft music on the welcome & winner screens', st.music) +
       '<div class="mt" style="display:flex;gap:10px;align-items:center"><input type="range" min="0" max="100" step="5" id="vol2" value="' + Math.round(st.volume * 100) + '"><button class="b sm" style="width:auto" data-c="testSound">▶ Test</button></div>' +
-      '<div class="note" style="margin:12px 0 6px">✕ sound (wrong answer): tap one to hear it on the TV</div>' + seg('strikeSound', [['beep', 'Beep-beep'], ['uhoh', 'Uh-oh'], ['bonk', 'Bonk-bonk']], st.strikeSound) +
+      '<div class="note" style="margin:12px 0 6px">✕ sound (wrong answer): tap one to hear it on the TV</div>' + seg('strikeSound', [['gameshow', 'Game show<small>soft "uh-uhh"</small>'], ['horn', 'Soft horn<small>"wah-waah"</small>'], ['marimba', 'Marimba<small>two gentle notes</small>'], ['bubble', 'Bubble<small>"bloop-bloop"</small>'], ['beep', 'Beep-beep<small>electronic</small>']], st.strikeSound) +
       tgl('showQR', 'Show host QR on the board', 'Small code in the corner during play', st.showQR) +
       tgl('keyBuzzers', 'Laptop buzzers', 'Left Shift = ' + T(0) + ', Right Shift = ' + T(1), st.keyBuzzers) +
       tgl('phoneBuzzers', 'Phone buzzers for players', (META.buzzers ? META.buzzers + ' connected' : 'Players scan a QR to get a buzzer'), st.phoneBuzzers) +
