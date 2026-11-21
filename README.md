@@ -14,9 +14,12 @@ Palestine and Jordan, and works anywhere.
   TV, and a dropped Wi-Fi connection heals itself. The screen stays on while you
   host. On a tablet (or a phone held sideways) the question and answers sit side
   by side
-- **426 questions:** 304 main and 122 Lightning Round questions. They're
-  international, family friendly, and include easy ones about the UAE, Palestine
-  and Jordan
+- **682 questions:** 517 main and 165 Lightning Round questions. General,
+  everyday questions anyone can answer in a few seconds (not tied to any one
+  country), across nine topics, with a small sprinkle of easy ones about the UAE,
+  Palestine and Jordan
+- **Face-off or take turns:** play the classic face-off (first to tap answers),
+  or let the teams simply take turns, one round each
 - **Bilingual board (optional):** switch on *Arabic subtitles · عربي* and every
   question **and every answer** shows its Arabic under the English, on the TV
   and on the host's phone
@@ -73,6 +76,10 @@ Palestine and Jordan, and works anywhere.
 | **Steal** | After 3 strikes the other team confers and gets **one** guess to steal all the points. | Their answer, or ✕ Steal failed |
 | **Round over** | The points go to the winner (×2 / ×3 in the last rounds). The host can reveal the leftover answers. | Reveal all, then Next round |
 
+**Prefer no face-off?** Choose **Take turns** in setup: Team 1 plays round 1,
+Team 2 round 2, and so on (no face-off, no play-or-pass). The other team can start
+instead with one tap, until the first answer or ✕.
+
 **Tie at the end?** A sudden-death tiebreaker round (×3) is added automatically.
 
 **Lightning Round:** two players from the winning team answer 5 quick questions
@@ -99,19 +106,24 @@ From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear). The phone
 setup screen also has **one-tap presets**: Quick (3 rounds), Classic (4), Long (6)
 and Kids (easy topics, simple scoring, longer Lightning timers).
 
-- Sound on/off, lobby music on/off, volume, and the ✕ sound (Beep-beep, Uh-oh or Bonk-bonk)
+- Who answers first each round: **Face-off** or **Take turns**
+- Sound on/off, lobby music on/off, volume, and the ✕ sound: Game show (a soft
+  "uh-uhh", the default), Soft horn, Marimba, Bubble or Beep-beep. Tapping one in
+  the host menu plays it on the TV
 - Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
-- Question topics: Home & Heritage (UAE · Palestine · Jordan), Around the World,
-  Food & Drink, Family & Home, Kids & School, Phones & Modern Life,
-  Travel & Places and **Our Family** (your own)
+- Question topics: Everyday Life, Food & Drink, Family & Home, Kids & School,
+  Phones & Modern Life, Travel & Places, Animals & Nature, Sports, Games & Fun,
+  Home & Heritage (a small sprinkle of UAE · Palestine · Jordan) and
+  **Our Family** (your own)
 - Lightning Round on/off, goal (150/200/250) and timers
 - Arabic subtitles for questions and answers (also on the setup screen),
   laptop buzzers (Left Shift / Right Shift), phone buzzers,
   calmer animations, and the small host QR in the corner of the board
 - **Show the rules on the TV** for first-time players (host menu, or press **I**)
 
-Questions you've played are remembered on the laptop, so you won't see repeats
-until you've gone through all of them. *Mark every question as unplayed* resets that.
+Questions you've played are remembered in the game folder (`.runtime/history.json`),
+so you won't see repeats until you've gone through all of them, even in another
+browser. *Mark every question as unplayed* resets that.
 
 ## Laptop keyboard shortcuts
 
@@ -204,7 +216,7 @@ tools/              tests & validators (dev only)
   npm run test:quick        # everything except the browser test
   npm run test:e2e:all      # end-to-end game against the Node, Python and PowerShell servers
   npm run test:host:all     # host controller suite (phone always matches the TV) on all three servers
-  npm run sound -- strike:uhoh   # render a game sound to a WAV (tools/e2e-shots/) and print its shape
+  npm run sound -- strike:gameshow strike:horn   # render sounds to WAV + spectrogram and measure them
   node review-questions.js  # flags near-duplicate questions / give-away answers to review
   ```
   The end-to-end test starts a real server on a spare port with a temporary data

@@ -3,6 +3,66 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.3.0] — 2026-11-21
+
+From the second game night: an easier start, a calmer host screen, much better
+questions, and new ✕ sounds.
+
+### Questions
+- **517 main questions** (was 304) and **165 Lightning Round questions** (was
+  122). Every question was audited for "can anyone answer this in a few
+  seconds?":
+  - cut 61 that were too specific or stereotyped (Ramadan, iftar, mosque,
+    Umrah, majlis, "an Arab mum", Emirati dishes, Jordanian cities…)
+  - made 10 good ones general ("mums always say", "a wedding", "a famous
+    footballer"…)
+  - added 263 new everyday questions, inspired by family game-night lists
+- **General, not regional:** Home & Heritage is now a small sprinkle of 13 easy
+  ones (the emirates, Petra and the Dead Sea, Palestinian cities, Eidiya, UAE
+  rain…). It comes up only now and then; it used to be a quarter of the bank
+  and favoured.
+- **Two new topics:** Animals & Nature, and Sports, Games & Fun. "Around the
+  World" is now "Everyday Life".
+- **No repeats across browsers:** played questions are kept in the game folder
+  (`.runtime/history.json`), not just in the browser's storage.
+- No ties, no near-duplicates in the same game, and Arabic subtitles for every
+  question and all 4,411 answers.
+
+### New
+- **Take turns:** a setup choice for who answers first each round, Face-off or
+  Take turns. With Take turns, the teams simply alternate rounds: no face-off,
+  no play-or-pass. The other team can start instead with one tap, until the
+  first answer or ✕.
+- **New ✕ sounds**, five to choose from in the host menu, each playing on the
+  TV when tapped:
+  - **Game show** (the default): a warm, softened game-show "uh-uhh"
+  - **Soft horn:** "wah-waah"
+  - **Marimba:** two gentle notes
+  - **Bubble:** "bloop-bloop"
+  - **Beep-beep**
+
+  They are designed to inform, not punish: in-tune layers with no rasp, mid
+  register (not gloomy, not shrill), soft edges and a touch of room. They were
+  measured against the two rejected drafts (see Testing).
+
+### Improved
+- **Calmer host screen during rounds:** one card (round · topic with slim
+  progress dots, the question, one short instruction) instead of three. One
+  countdown pill fits the moment (both lengths are in the menu), and the score
+  bar is now one line. On an iPhone, four answers are visible under the card
+  (was two). Nothing was removed.
+
+### Testing
+- Host controller suite: a take-turns scenario, and random play now spends
+  half its time in take-turns mode.
+- Engine: take turns, history merge, sound-setting migration (34 tests).
+  Server: history file (8 tests). The E2E test checks the history file and
+  always exits.
+- `tools/render-sound.js` renders any sound to WAV and a spectrogram, and
+  measures pitch, brightness, roughness and loudness. Both rejected ✕ drafts
+  centred on 75–95 Hz with roughness 0.20–0.25. The new ones sit at 260–670 Hz
+  with roughness about 0.09.
+
 ## [3.2.0] — 2026-11-15
 
 A rock-solid host controller: the phone always shows what the TV shows.
