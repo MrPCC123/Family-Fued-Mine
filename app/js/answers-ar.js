@@ -3565,7 +3565,18 @@
     "k-rainbow|Orange": "البرتقالي",
     "k-baby-animal|Lamb": "حَمَل",
     "f-sandwich|Turkey": "ديك رومي",
-    "k-colour-mix|Orange": "البرتقالي"
+    "k-colour-mix|Orange": "البرتقالي",
+    "f-chocolate-bar|Mars": "مارس",
+    "f-cupboard|Oil": "زيت",
+    "l-float|Oil": "زيت",
+    "f-leave-plate|Fat": "الدهن",
+    "s-first-instrument|Recorder": "فلوت المدرسة (ريكوردر)",
+    "h-baby-cry|Tired": "نعسان",
+    "n-bird-does|Fly": "تطير",
+    "s-game-type|Fighting": "قتال",
+    "s-game-type|Puzzle": "ألغاز",
+    "s-cheat-game|Cards": "الشدّة",
+    "h-game|Cards": "الشدّة"
   };
   window.SS_ANSWERS_AR = BY_TEXT;
   window.SSAnswerAr = function (text, qid) {
