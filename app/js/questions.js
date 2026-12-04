@@ -179,6 +179,8 @@ window.SS_QUESTIONS = {
     { id: 'w-sick-signs', cat: 'world', q: 'Name a sign that someone is getting sick', a: [['Coughing', 26], ['Sneezing', 18], ['A fever', 16], ['Runny nose', 12], ['Looking pale', 10], ['Tired all the time', 8], ['Not eating', 6]] },
     { id: 'w-fall-asleep', g: 'sleep', cat: 'world', q: 'Name something people do to fall asleep', a: [['Count sheep', 22], ['Read', 18], ['Listen to music', 15], ['Drink warm milk', 12], ['Scroll their phone', 10], ['Close their eyes', 8], ['Deep breathing', 6]] },
     { id: 'w-summer-sign', g: 'hot', cat: 'world', q: 'Name a sign that summer has arrived', a: [['It\'s really hot', 34], ['School holidays', 20], ['Air con on full', 12], ['Long days', 10], ['Ice cream everywhere', 8], ['Beach trips', 7], ['Watermelon season', 5]] },
+    { id: 'w-doctor-says', g: 'hospital', cat: 'world', q: 'Name something doctors always tell you', a: [['Drink more water', 26], ['Get some rest', 22], ['Eat healthy', 16], ['Exercise more', 12], ['Take your medicine', 10], ['Lose weight', 6], ['Stop smoking', 4]] },
+    { id: 'w-resolution', g: 'healthy', cat: 'world', q: 'Name a common New Year\'s resolution', a: [['Lose weight', 30], ['Exercise more', 22], ['Save money', 16], ['Eat healthy', 12], ['Read more', 8], ['Less phone time', 6], ['Learn something new', 4]] },
 
     /* ================= FOOD & DRINK ================= */
     { id: 'f-fastfood', g: 'fastfood', cat: 'food', q: 'Name a fast food item', a: [['Burger', 40], ['Fries', 20], ['Pizza', 15], ['Fried chicken', 10], ['Shawarma', 7], ['Hot dog', 4]] },
@@ -396,7 +398,7 @@ window.SS_QUESTIONS = {
     /* ================= KIDS & SCHOOL ================= */
     { id: 'k-schoolbag', g: 'school-bag', cat: 'kids', q: 'Name something you\'d find in a school bag', a: [['Books', 30], ['Pencil case', 24], ['Notebooks', 15], ['Lunch box', 12], ['Water bottle', 8], ['Calculator', 5]] },
     { id: 'k-subject', g: 'school-subject', cat: 'kids', q: 'Name a subject at school', a: [['Maths', 34], ['Science', 20], ['English', 14], ['Arabic', 10], ['History', 8], ['Art', 6], ['PE / sports', 5]] },
-    { id: 'k-rainbow', cat: 'kids', q: 'Name a colour of the rainbow', a: [['Red', 30], ['Blue', 20], ['Yellow', 15], ['Green', 13], ['Orange', 10], ['Purple', 8], ['Indigo', 2]] },
+    { id: 'k-rainbow', g: 'sky', cat: 'kids', q: 'Name a colour of the rainbow', a: [['Red', 30], ['Blue', 20], ['Yellow', 15], ['Green', 13], ['Orange', 10], ['Purple', 8], ['Indigo', 2]] },
     { id: 'k-superhero', cat: 'kids', q: 'Name a famous superhero', a: [['Spider-Man', 28], ['Superman', 24], ['Batman', 22], ['Iron Man', 10], ['Hulk', 6], ['Captain America', 4], ['Wonder Woman', 3]] },
     { id: 'k-cry', g: 'fear', cat: 'kids', q: 'Name a reason little kids cry', a: [['Hungry', 22], ['Tired', 20], ['Got hurt', 18], ['Want a toy', 14], ['Scared', 10], ['Didn\'t get their way', 8]] },
     { id: 'k-planet', cat: 'kids', q: 'Name a planet', a: [['Mars', 30], ['Earth', 22], ['Jupiter', 16], ['Saturn', 12], ['Venus', 8], ['Mercury', 6], ['Neptune', 3], ['Uranus', 2]] },
@@ -484,6 +486,8 @@ window.SS_QUESTIONS = {
     { id: 'k-hairstyle', cat: 'kids', q: 'Name a hairstyle for kids', a: [['Ponytail', 30], ['Braids / plaits', 24], ['Pigtails', 14], ['Buzz cut', 10], ['A bun', 8], ['Spiky hair', 6]] },
     { id: 'k-break-accident', cat: 'kids', q: 'Name something kids break by accident', a: [['Glasses / cups', 26], ['Toys', 20], ['Phone screens', 14], ['A vase', 12], ['Windows', 10], ['Plates', 8], ['The remote', 5]] },
     { id: 'k-tantrum', cat: 'kids', q: 'Name a place where little kids throw tantrums', a: [['Supermarket', 38], ['Toy shop', 20], ['Restaurant', 12], ['The mall', 10], ['Leaving the park', 8], ['Bedtime', 6]] },
+    { id: 'k-sleep-with', g: 'bedtime', cat: 'kids', q: 'Name something kids like to sleep with', a: [['Teddy bear', 34], ['Night light', 20], ['Favourite blanket', 16], ['Pillow', 10], ['Mum or dad', 8], ['Their tablet', 6], ['A pet', 4]] },
+    { id: 'k-best-friends', cat: 'kids', q: 'Name something best friends do together', a: [['Play / hang out', 30], ['Share secrets', 20], ['Laugh', 14], ['Go shopping', 10], ['Sleepovers', 9], ['Video games', 8], ['Text all day', 6]] },
 
     /* ================= PHONES & MODERN LIFE ================= */
     { id: 'm-phone-do', g: 'phone', cat: 'modern', q: 'Name something you do on your phone every day', a: [['Chat on WhatsApp', 30], ['Social media', 24], ['Calls', 16], ['Take photos', 12], ['Play games', 8], ['Watch videos', 6]] },
@@ -708,6 +712,8 @@ window.SS_QUESTIONS = {
     { id: 'n-farmer-grows', g: 'crops', cat: 'nature', q: 'Name something a farmer grows', a: [['Wheat', 24], ['Vegetables', 20], ['Fruit', 16], ['Corn', 14], ['Potatoes', 10], ['Rice', 6], ['Olives', 4]] },
     { id: 'n-grass-eaters', g: 'farm-animals', cat: 'nature', q: 'Name an animal that eats grass', a: [['Cow', 36], ['Sheep', 22], ['Horse', 14], ['Goat', 12], ['Rabbit', 6], ['Deer', 4], ['Camel', 3]] },
     { id: 'n-noisy-animal', cat: 'nature', q: 'Name a really noisy animal', a: [['Donkey', 22], ['Rooster', 20], ['Dog', 18], ['Lion', 12], ['Parrot', 10], ['Monkey', 8], ['Frog', 4]] },
+    { id: 'n-after-rain', g: 'sky', cat: 'nature', q: 'Name something you see after it rains', a: [['A rainbow', 40], ['Puddles', 26], ['Snails / worms', 10], ['Mud', 9], ['Wet roads', 8], ['Flowers', 4]] },
+    { id: 'n-sky-colour', g: 'sky', cat: 'nature', q: 'Name a colour the sky can be', a: [['Blue', 46], ['Grey', 16], ['Orange', 12], ['Pink', 10], ['Black', 8], ['Purple', 4]] },
 
     /* ================= SPORTS, GAMES & FUN ================= */
     { id: 'w-collect', g: 'collect', cat: 'fun', q: 'Name something people collect', a: [['Coins', 26], ['Stamps', 22], ['Shoes', 10], ['Watches', 9], ['Cards', 8], ['Toys / figures', 7], ['Perfume', 6], ['Fridge magnets', 5]] },
@@ -773,6 +779,10 @@ window.SS_QUESTIONS = {
     { id: 's-party-decor', g: 'birthday', cat: 'fun', q: 'Name something used to decorate for a party', a: [['Balloons', 40], ['Banners', 18], ['Fairy lights', 12], ['Streamers', 10], ['Flowers', 8], ['Confetti', 6]] },
     { id: 's-sport-wear', cat: 'fun', q: 'Name something you\'d wear to play sport', a: [['Trainers', 34], ['Shorts', 20], ['T-shirt / jersey', 16], ['Tracksuit', 10], ['A cap', 8], ['Sweatband', 6]] },
     { id: 's-funfair-prize', cat: 'fun', q: 'Name a prize you can win at a funfair', a: [['Teddy bear', 40], ['Goldfish', 16], ['Toys', 14], ['Balloon', 10], ['Sweets', 8], ['Keyring', 6]] },
+    { id: 's-sore-loser', cat: 'fun', q: 'Name something a sore loser does', a: [['Sulks', 26], ['Flips the board', 20], ['Blames others', 16], ['Cries', 12], ['Says it\'s unfair', 10], ['Wants a rematch', 8], ['Walks off', 5]] },
+    { id: 's-kids-party-games', g: 'family-games', cat: 'fun', q: 'Name a game played at kids\' parties', a: [['Musical chairs', 30], ['Pass the parcel', 18], ['Hide and seek', 14], ['Treasure hunt', 12], ['Piñata', 10], ['Musical statues', 8], ['Pin the tail', 5]] },
+    { id: 's-wish-learned', cat: 'fun', q: 'Name a skill adults wish they had learned as kids', a: [['Swimming', 26], ['A language', 22], ['An instrument', 16], ['Cooking', 12], ['Riding a bike', 10], ['Drawing', 8], ['Typing fast', 4]] },
+    { id: 's-talent-show', cat: 'fun', q: 'Name an act you\'d see at a talent show', a: [['Singing', 34], ['Dancing', 26], ['Magic tricks', 14], ['Comedy', 10], ['Playing an instrument', 8], ['Juggling', 6]] },
 
     /* ================= HOME & HERITAGE — a sprinkle of UAE · Palestine · Jordan ================= */
     { id: 'ar-emirates', g: 'cities', cat: 'arab', q: 'Name one of the seven emirates of the UAE', a: [['Dubai', 32], ['Abu Dhabi', 28], ['Sharjah', 14], ['Ajman', 9], ['Ras Al Khaimah', 7], ['Fujairah', 6], ['Umm Al Quwain', 4]] },
