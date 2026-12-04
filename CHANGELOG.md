@@ -3,6 +3,47 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.4.0] — 2026-12-04
+
+A much bigger question bank. Nothing else in the game changed.
+
+### Questions
+- **763 main questions** (was 517): 246 new ones across all nine topics
+  (Everyday Life +47, Food & Drink +32, Family & Home +32, Kids & School +32,
+  Phones & Modern Life +25, Travel +24, Animals & Nature +27, Sports, Games &
+  Fun +27). The Lightning Round keeps its 165.
+- Every new question passes a written checklist
+  ([docs/writing-questions.md](docs/writing-questions.md)):
+  - everyday and universal
+  - answerable in five seconds
+  - an obvious top answer, with 5–8 answers and believable points
+  - short wording, and nothing that only works in English
+  - not a repeat of an existing question
+
+  Family game-night lists online were inspiration only; the answers and points
+  are our own.
+- A taste: "something people do when they forget someone's name", "a dinner
+  for when nobody feels like cooking", "something grandparents do when you
+  visit", "an illness kids fake to skip school", "something that fills up your
+  phone's storage", "the best seat on a plane", "a board game that starts
+  family arguments".
+- **Arabic** subtitles for every new question and for all 6,039 answers.
+  - Fixed answers whose Arabic meant something else in context: what birds do
+    ("Fly" showed as "a fly"), cooking "Oil" (it showed crude oil), the Mars
+    chocolate bar (it showed the planet), playing "Cards", and "Fat" left on a
+    plate.
+  - 12 new subtitles reworded into the same standard Arabic as the rest.
+- Questions that would bring up the same answers share an overlap group, so
+  they never meet in one game. A few older pairs were grouped too.
+
+### Tools
+- `tools/add-questions.js` checks a batch of new questions: ids, wording,
+  points, ties, look-alikes, and Arabic for every answer. It then writes the
+  batch into `questions.js`, `questions-ar.js` and `answers-ar.js`.
+- `tools/review-questions.js` now flags a look-alike only on two shared key
+  words or shared answers, so template pairs ("an animal that lives in trees"
+  / "… underground") no longer show up.
+
 ## [3.3.0] — 2026-11-21
 
 From the second game night: an easier start, a calmer host screen, much better

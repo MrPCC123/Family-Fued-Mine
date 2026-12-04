@@ -14,7 +14,7 @@ Palestine and Jordan, and works anywhere.
   TV, and a dropped Wi-Fi connection heals itself. The screen stays on while you
   host. On a tablet (or a phone held sideways) the question and answers sit side
   by side
-- **682 questions:** 517 main and 165 Lightning Round questions. General,
+- **928 questions:** 763 main and 165 Lightning Round questions. General,
   everyday questions anyone can answer in a few seconds (not tied to any one
   country), across nine topics, with a small sprinkle of easy ones about the UAE,
   Palestine and Jordan
@@ -205,10 +205,14 @@ tools/              tests & validators (dev only)
   screen on.
 - **Board layout:** a fixed 1920×1080 stage scaled with `transform`. Answer and
   question text auto-shrink to fit their boxes.
-- **Questions:** edit `app/js/questions.js` (and add an Arabic line in
-  `questions-ar.js`, plus Arabic for any new answer text in `answers-ar.js`;
-  the validator lists anything missing). The `g` field groups near-duplicates so
-  they never appear in the same game.
+- **Questions:** what makes a good question is in
+  [docs/writing-questions.md](docs/writing-questions.md). Add new ones with
+  `node tools/add-questions.js batch.js --write` (see the top of that file for the
+  batch format): it checks wording, points and look-alikes, insists on Arabic for
+  every answer, and writes `questions.js`, `questions-ar.js` and `answers-ar.js`.
+  Small edits can also go straight into `app/js/questions.js` (plus the Arabic
+  files; the validator lists anything missing). The `g` field groups
+  near-duplicates so they never appear in the same game.
 - **Tests:**
   ```
   cd tools && npm install   # once: installs jsQR + puppeteer-core (uses your installed Chrome/Edge)
@@ -218,6 +222,7 @@ tools/              tests & validators (dev only)
   npm run test:host:all     # host controller suite (phone always matches the TV) on all three servers
   npm run sound -- strike:gameshow strike:horn   # render sounds to WAV + spectrogram and measure them
   node review-questions.js  # flags near-duplicate questions / give-away answers to review
+  node add-questions.js batch.js           # check a batch of new questions (add --write to add them)
   ```
   The end-to-end test starts a real server on a spare port with a temporary data
   folder, opens the board and a phone-sized host page in headless Chrome, and
