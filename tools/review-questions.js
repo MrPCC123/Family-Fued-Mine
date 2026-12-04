@@ -11,7 +11,7 @@ const ctx = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', 'app', 'js', 'questions.js'), 'utf8'), ctx);
 const bank = ctx.window.SS_QUESTIONS;
 
-const STOP = new Set('name a an the something you your youd people that thats with for of in on at to do does would find kids some most when before after get gets their they them its is are be by from into or and who what which'.split(' '));
+const STOP = new Set('name a an the something you your youd people that thats with for of in on at to do does would find kids some most when before after get gets their they them its is are be by from into or and who what which about can'.split(' '));
 const words = q => new Set(q.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)));
 const common = (a, b) => { let i = 0; a.forEach(w => { if (b.has(w)) i++; }); return i; };
 
@@ -25,7 +25,7 @@ function review(list, label) {
     // shared answers make overlap more noticeable
     const ai = new Set(list[i].a.map(a => a[0].toLowerCase()));
     const shared = list[j].a.filter(a => ai.has(a[0].toLowerCase())).length;
-    if ((s >= 0.5 && n >= 2) || (s >= 0.3 && shared >= 3) || shared >= 4) sims.push([s, shared, list[i], list[j]]);
+    if ((s >= 0.67 && n >= 2) || (s >= 0.4 && n >= 2 && shared >= 2) || (s >= 0.3 && shared >= 3) || shared >= 4) sims.push([s, shared, list[i], list[j]]);
   }
   sims.sort((x, y) => y[0] - x[0]);
   console.log('Similar questions not grouped:', sims.length);

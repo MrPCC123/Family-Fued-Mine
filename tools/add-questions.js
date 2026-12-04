@@ -158,7 +158,7 @@ Object.entries(regroup).forEach(([id, g]) => {
 });
 
 // look-alikes (same rule as tools/review-questions.js: two or more shared words, or shared answers) and answers that give themselves away
-const STOP = new Set('name a an the something you your youd people that thats with for of in on at to do does would find kids some most when before after get gets their they them its is are be by from into or and who what which'.split(' '));
+const STOP = new Set('name a an the something you your youd people that thats with for of in on at to do does would find kids some most when before after get gets their they them its is are be by from into or and who what which about can'.split(' '));
 const words = s => new Set(s.toLowerCase().replace(/[^a-z ]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !STOP.has(w)));
 const common = (a, b) => { let n = 0; a.forEach(w => { if (b.has(w)) n++; }); return n; };
 const pool = bank.main.map(q => ({ id: q.id, g: groupOf.get(q.id), q: q.q, a: q.a }));
@@ -169,7 +169,7 @@ fresh.forEach(f => {
     if (f.g && f.g === o.g) return;
     const ow = words(o.q), n = common(fw, ow), s = n / (fw.size + ow.size - n || 1);
     const shared = o.a.filter(x => fa.has(x[0].toLowerCase())).length;
-    if ((s >= 0.5 && n >= 2) || (s >= 0.3 && shared >= 3) || shared >= 4) {
+    if ((s >= 0.67 && n >= 2) || (s >= 0.4 && n >= 2 && shared >= 2) || (s >= 0.3 && shared >= 3) || shared >= 4) {
       warnings.push(`${f.id}: looks like ${o.id} "${o.q}" (similarity ${s.toFixed(2)}, ${shared} shared answers) — drop it or share a group`);
     }
   });
