@@ -5,6 +5,8 @@
   "scripts": {
     "test": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js && node test-e2e.js && node test-host.js",
     "test:quick": "node test-qr.js && node validate-questions.js && node test-engine.js && node test-server.js",
+    "test:online": "node test-online.js",
+    "publish": "node publish.js",
     "review": "node review-questions.js",
     "test:e2e:all": "node test-e2e.js && set SS_SERVER=python&& node test-e2e.js && set SS_SERVER=powershell&& node test-e2e.js",
     "test:host": "node test-host.js",

@@ -249,6 +249,7 @@
         $('#coverTitle').textContent = 'Connecting to the TV…';
         $('#coverText').innerHTML = isLocal
           ? 'Keep the game board open in another window on this laptop.'
+          : link.online ? 'Make sure this phone has <b>internet</b> and the game is open on the TV. This can take a few seconds.'
           : 'Make sure this phone is on the <b>same Wi-Fi</b> as the laptop and the game is open on the TV.';
       }
     }

@@ -33,6 +33,7 @@
 
   function loadInfo() {
     if (!info.http) { info.loaded = true; renderQR(); return; }
+    if (SSLink.STATIC) { goOnline(); return; }
     fetch('/api/info', { cache: 'no-store' })
       .then(r => r.json())
       .then(j => {
@@ -43,6 +44,21 @@
       })
       .catch(() => { /* opened from a static server without the API */ })
       .then(() => { info.loaded = true; renderQR(); broadcast(); loadCustomFile(); loadHistoryFile(); });
+  }
+
+  /** Opened from a web address (GitHub Pages): the host's phone connects over the internet. */
+  function goOnline() {
+    historyReady = true;                                  // no game folder here: this browser remembers
+    if (!window.SSOnline || !SSOnline.supported) { info.loaded = true; renderQR(); return; }
+    info.online = true;
+    SSOnline.boardRoom().then(r => {
+      const page = f => new URL(f, location.href.split(/[?#]/)[0]).href + (new URLSearchParams(location.search).has('online') ? location.search : '');
+      info.urls = [page('host.html') + '#r=' + r.room + '&k=' + r.key];
+      info.buzzUrl = page('buzz.html') + '#r=' + r.room;
+      link.startOnline(r.room, r.key);
+      info.loaded = true;
+      renderQR(); broadcast();
+    });
   }
 
   /* Family questions are also kept in a file next to the game (via the local
@@ -111,9 +127,9 @@
       $('#qrAlt').textContent = '';
     } else {
       $('#qrTitle').textContent = 'Scan to be the host';
-      $('#qrSub').textContent = 'Phone must be on the same Wi-Fi';
+      $('#qrSub').textContent = info.online ? 'Point your phone\'s camera at the code' : 'Phone must be on the same Wi-Fi';
       box.innerHTML = SSQR.svg(url, { ecl: 'M', border: 2, dark: '#071230' });
-      $('#qrUrl').textContent = url.replace(/^https?:\/\//, '');
+      $('#qrUrl').textContent = info.online ? 'Works on any Wi-Fi or mobile data' : url.replace(/^https?:\/\//, '');
       $('#qrAlt').textContent = info.urls.length > 1 ? 'Not connecting? Press A to try another address (' + (info.idx + 1) + ' of ' + info.urls.length + ')' : '';
       $('#miniQr .q').innerHTML = SSQR.svg(url, { ecl: 'L', border: 2, dark: '#071230' });
     }
@@ -455,7 +471,9 @@
   function renderPresence() {
     const ok = hostConnected();
     const alt = $('#qrAlt');
-    if (alt && hostUrl() && !ok && Date.now() - bootAt > 45000) {
+    if (alt && info.online) {
+      alt.textContent = netStatus.online || !info.loaded || Date.now() - bootAt < 12000 ? '' : 'No internet connection — check this laptop\'s Wi-Fi';
+    } else if (alt && hostUrl() && !ok && Date.now() - bootAt > 45000) {
       alt.innerHTML = 'Phone not connecting? Use the <b>same Wi-Fi</b>, and on the laptop allow the game in Windows Firewall (Private network).' +
         (info.urls.length > 1 ? ' Or press <b>A</b> to try another address.' : '');
     } else if (alt && hostUrl() && ok) {
@@ -940,7 +958,7 @@
     if (want) openModal('rules'); else $('#rulesWrap').classList.remove('open');
     broadcast();
   }
-  function buzzUrl() { const u = hostUrl(); return u ? u.replace('/host?', '/buzz?') : ''; }
+  function buzzUrl() { if (info.buzzUrl) return info.buzzUrl; const u = hostUrl(); return u ? u.replace('/host?', '/buzz?') : ''; }
   function renderBuzzQR() {
     const u = buzzUrl();
     $('#buzzQr').innerHTML = u ? SSQR.svg(u, { ecl: 'M', border: 2, dark: '#071230' }) : '<div class="qr-empty" style="color:#13306F;padding:40px;font-size:26px">Phone buzzers need the game launcher (START GAME) and Wi-Fi.</div>';

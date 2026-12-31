@@ -38,6 +38,16 @@ Palestine and Jordan, and works anywhere.
 
 ---
 
+## Play from the web link
+
+**https://mrpcc123.github.io/Family-Fued-Mine/** — open it on the laptop connected to
+the TV, click once, and scan the QR code with the host's phone. It works on any Wi-Fi or
+mobile data; both need internet. No internet? Use START GAME on the home Wi-Fi instead.
+
+To put a newer version on the link: `node tools/publish.js "what changed"` (uploads only
+the `app/` files, to github.com/MrPCC123/Family-Fued-Mine; this project's history stays local).
+Test it with `node tools/test-online.js`.
+
 ## Quick start
 
 1. **Double-click `START GAME.bat`.** A black window opens (that's the game
@@ -174,6 +184,7 @@ app/
   buzz.html         player buzzer
   js/engine.js      game rules, undo history, save/resume (runs on the board = source of truth)
   js/net.js         messaging: SSE + POST, polling fallback, same-browser BroadcastChannel
+  js/online.js      internet connection for the web link (encrypted, no game server)
   js/questions.js   question bank           js/questions-ar.js  Arabic question subtitles
   js/answers-ar.js  Arabic for every answer (by English text, plus per-question overrides)
   js/qr.js          offline QR generator    js/sound.js         synthesized sound effects & lobby music

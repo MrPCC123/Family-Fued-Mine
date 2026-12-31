@@ -5,7 +5,9 @@
  *   1. Local server  — Server-Sent Events (/api/stream) + POST (/api/send).
  *                      Falls back to polling (/api/poll) if SSE is unavailable
  *                      (e.g. the PowerShell server).
- *   2. Same computer — BroadcastChannel + localStorage events, so a host window
+ *   2. Online       — opened from a plain web address (GitHub Pages): an encrypted internet
+ *                      connection between the phone and the TV (online.js).
+ *   3. Same computer — BroadcastChannel + localStorage events, so a host window
  *                      on the laptop works even when index.html is opened directly.
  */
 (function (global) {
@@ -14,6 +16,9 @@
   const params = new URLSearchParams(location.search);
   const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-5);
   const CHANNEL = 'survey-showdown-v1';
+  // a web host that only serves files: there is no game server to talk to
+  const STATIC = /\.(github\.io|netlify\.app|pages\.dev)$/.test(location.hostname) || params.has('online');
+  const hash = new URLSearchParams(location.hash.slice(1));   // the online secrets: after the #, so they never reach the web host
 
   class Link {
     /**
@@ -36,10 +41,29 @@
       this.es = null;
       this.sseFails = 0;
       this.setupLocal();
-      if (this.isHttp) this.connect();
+      this.online = null;
+      if (role !== 'display' && hash.get('r')) this.startOnline(hash.get('r'), hash.get('k') || '');
+      else if (!STATIC) { if (this.isHttp) this.connect(); }
+      else {
+        this.isHttp = false;                     // the board calls startOnline() itself once it has a room
+        if (role !== 'display' && params.get('local') !== '1') setTimeout(() => this.setStatus({ denied: true }), 0);
+      }
       document.addEventListener('visibilitychange', () => { if (!document.hidden) this.ensure(); });
       global.addEventListener('online', () => this.ensure());
       global.addEventListener('pageshow', () => this.ensure());
+    }
+
+    /* ---------------- online (no game server) ---------------- */
+    startOnline(room, key) {
+      this.isHttp = false;
+      this.closeES();
+      if (!global.SSOnline || !global.SSOnline.supported) return;
+      const on = {
+        message: m => this.handleRaw(m),
+        status: st => this.setStatus(st),
+        open: () => { try { this.onConnect(); } catch (e) { console.error(e); } }
+      };
+      this.online = this.role === 'display' ? global.SSOnline.board(room, key, on) : global.SSOnline.phone(this.role, room, key, on);
     }
 
     /* ---------------- sending ---------------- */
@@ -50,7 +74,8 @@
       const raw = JSON.stringify(msg);
       try { if (this.bc) this.bc.postMessage(raw); } catch (e) { /* ignore */ }
       try { localStorage.setItem('ss.bus.' + this.role, raw); } catch (e) { /* storage full or blocked */ }
-      if (this.isHttp && !this.status.denied) {
+      if (this.online) this.online.send(msg);
+      else if (this.isHttp && !this.status.denied) {
         // keepalive ONLY for a goodbye while the page closes: browsers cap in-flight keepalive
         // requests and silently fail the rest ("Failed to fetch") — after a few hundred taps
         // and heartbeats the phone's taps stopped reaching the TV.
@@ -186,6 +211,7 @@
 
     /** Called when the page becomes visible again (phones suspend connections). */
     ensure() {
+      if (this.online) { this.online.reconnect(); return; }
       if (!this.isHttp) return;
       if (this.polling) return;
       if (!this.es || this.es.readyState !== 1 /* not OPEN */) this.connect();
@@ -197,12 +223,14 @@
      * board stops answering.
      */
     reconnect() {
+      if (this.online) { this.online.reconnect(); return; }
       if (!this.isHttp || this.status.denied) return;
       if (this.polling) return;              // polling recovers by itself on the next tick
       this.connect();                        // connect() closes the old stream first
     }
   }
 
+  Link.STATIC = STATIC;
   global.SSLink = Link;
   global.SSParams = params;
 })(window);

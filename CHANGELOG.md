@@ -3,6 +3,24 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.5.0] — 2027-01-01
+
+The game now has a web link: **https://mrpcc123.github.io/Family-Fued-Mine/**
+
+- **Play from the link:** open it on the laptop connected to the TV, scan the QR
+  code with the host's phone, and play. Same game, same screens. Nothing to
+  install or start, and the phone can be on any Wi-Fi or mobile data. Both need
+  internet.
+- **How the phone connects:** GitHub only serves files, so there is no game server.
+  Messages go through free public relays, end-to-end encrypted with the secret in
+  the QR code (`app/js/online.js`). If a relay is down, another one is used.
+- START GAME works as before on the home Wi-Fi, with no internet needed.
+- On the link, played questions and family-made questions are remembered by that
+  browser. They are separate from the ones START GAME keeps in the game folder.
+- `tools/publish.js` uploads the latest game to the link (the `app/` files only).
+  `tools/test-online.js` plays the online game from the QR code, including a Take
+  turns round and reloads of the phone and the TV.
+
 ## [3.4.0] — 2026-12-04
 
 A much bigger question bank. Nothing else in the game changed.
