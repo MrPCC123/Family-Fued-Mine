@@ -2,14 +2,11 @@
  * Survey Showdown — online mode: phones reach the TV over the internet.
  *
  * Used only when the game is opened from a plain web address (GitHub Pages), where there is no
- * START GAME server to pass messages on. Same messages as the local server, two routes:
- *
- *   1. Relay  — free public MQTT brokers over secure WebSockets. Works on any network. The TV
- *               listens on all of them; a phone tries all of them and keeps the first one the TV
- *               answers on. Everything is end-to-end encrypted (AES-GCM), and the topic names are
- *               derived from the secret in the QR code, so a broker only sees scrambled bytes.
- *   2. Direct — once the relay works, phone and TV try a direct WebRTC link (set up through the
- *               encrypted relay). It is faster; the relay stays as the backup.
+ * START GAME server to pass messages on. Same messages as the local server, but they travel through
+ * free public MQTT brokers over secure WebSockets, which works on any Wi-Fi or mobile data. The TV
+ * listens on all of them; the phone tries all of them and keeps the first one the TV answers on.
+ * Everything is end-to-end encrypted (AES-GCM), and the topic names are derived from the secret in
+ * the QR code, so a broker only sees scrambled bytes.
  *
  * Two separate secrets: hosts use room + key, player buzzers only the room. A buzzer phone can
  * therefore never read the answers or act as the host.
@@ -23,7 +20,6 @@
     { url: 'wss://public.cloud.shiftr.io', user: 'public', pass: 'public' },
     { url: 'wss://test.mosquitto.org:8081/mqtt' }
   ];
-  const ICE = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
   const params = new URLSearchParams(location.search);
   const onThisComputer = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
 
@@ -143,40 +139,6 @@
     }
   }
 
-  /* ------------------------------------------------------------------ */
-  /* direct link (WebRTC data channel)                                   */
-  const canDirect = () => !!global.RTCPeerConnection && !params.has('relayonly');
-  /** One message with every address in it (no trickling): simple, and it fits one relay message. */
-  function gathered(pc) {
-    return new Promise(res => {
-      if (pc.iceGatheringState === 'complete') return res();
-      const t = setTimeout(res, 2500);
-      pc.addEventListener('icegatheringstatechange', () => { if (pc.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
-    });
-  }
-  const PART = 12000;                                        // long messages travel in pieces
-  function dcSend(dc, env) {
-    const s = JSON.stringify(env);
-    if (s.length <= PART) { dc.send(s); return; }
-    const id = randomId(6), n = Math.ceil(s.length / PART);
-    for (let i = 0; i < n; i++) dc.send(JSON.stringify({ part: id, i: i, n: n, s: s.slice(i * PART, (i + 1) * PART) }));
-  }
-  function dcReader(onEnv) {
-    let cur = null;                                          // the channel keeps its order, so one at a time is enough
-    return e => {
-      let m;
-      try { m = JSON.parse(e.data); } catch (err) { return; }
-      if (m && m.part) {
-        if (!cur || cur.id !== m.part) cur = { id: m.part, s: [] };
-        cur.s.push(m.s);
-        if (cur.s.length < m.n) return;
-        try { m = JSON.parse(cur.s.join('')); } catch (err) { m = null; }
-        cur = null;
-      }
-      if (m) onEnv(m);
-    };
-  }
-
   /** Player buzzers only need to know when to light up — never send them the answers. */
   function forBuzzer(msg) {
     if (msg.type !== 'state' || !msg.state) return msg;
@@ -194,12 +156,12 @@
 
   /* ------------------------------------------------------------------ */
   /* shared by both sides. An envelope is { p: phone id, k: kind, d: data }
-   * kinds: m = a game message · hb = heartbeat · offer / answer = direct link set-up          */
+   * kinds: m = a game message · hb = heartbeat                                              */
   class Base {
     constructor(on) {
       this.on = on;                                          // { message(raw, role), status(patch), open() }
       this.brokers = []; this.queue = Promise.resolve(); this.inbox = Promise.resolve();
-      this.stats = { relayIn: 0, relayOut: 0, directIn: 0, directOut: 0 };
+      this.stats = { in: 0, out: 0 };
       this.relays = RELAYS;
       if (onThisComputer && params.get('relays')) this.relays = params.get('relays').split(',').map(u => ({ url: u }));   // tests
     }
@@ -215,7 +177,7 @@
       if (!brokers.length) return;
       this.queue = this.queue.then(async () => {
         const bytes = await seal(chan.key, env);
-        brokers.forEach(b => { if (b.publish(topic, bytes)) this.stats.relayOut++; });
+        brokers.forEach(b => { if (b.publish(topic, bytes)) this.stats.out++; });
       }).catch(e => console.error(e));
     }
   }
@@ -225,7 +187,7 @@
   class OnlineBoard extends Base {
     constructor(room, key, on) {
       super(on);
-      this.phones = new Map();                               // phone id -> { chan, last, via, relayAt, pc, dc }
+      this.phones = new Map();                               // phone id -> { chan, last, via }
       this.start(room, key);
     }
     async start(room, key) {
@@ -240,13 +202,13 @@
       const c = { host: 0, buzzer: 0 };
       this.phones.forEach((p, id) => {
         if (now() - p.last < 10000) c[p.chan.role]++;
-        else if (now() - p.last > 60000) { this.drop(p); this.phones.delete(id); }
+        else if (now() - p.last > 60000) this.phones.delete(id);
       });
-      this.on.status({ online: this.brokers.some(b => b.ready) || [...this.phones.values()].some(p => p.dc && p.dc.readyState === 'open'), mode: 'online', denied: false, display: 1, host: c.host, buzzer: c.buzzer });
+      this.on.status({ online: this.brokers.some(b => b.ready), mode: 'online', denied: false, display: 1, host: c.host, buzzer: c.buzzer });
     }
     phone(id, chan) {
       let p = this.phones.get(id);
-      if (!p || p.chan !== chan) { p = { id: id, chan: chan, last: 0, via: null, relayAt: 0, pc: null, dc: null }; this.phones.set(id, p); }
+      if (!p || p.chan !== chan) { p = { id: id, chan: chan, last: 0, via: null }; this.phones.set(id, p); }
       const isNew = now() - p.last > 10000;
       p.last = now();
       if (isNew) this.presence();
@@ -256,38 +218,12 @@
       const chan = this.chans.find(c => c.topic + '/up' === topic);
       const env = chan && await open(chan.key, bytes);
       if (!env || typeof env.p !== 'string') return;
-      this.stats.relayIn++;
+      this.stats.in++;
       const p = this.phone(env.p, chan);
-      p.via = broker; p.relayAt = now();
-      this.fromPhone(p, env, 'relay');
+      p.via = broker;
+      if (env.k === 'hb') this.toRelay([broker], chan, chan.topic + '/down', { p: p.id, k: 'hb' });
+      else if (env.k === 'm' && env.d) this.on.message(Object.assign({}, env.d, { from: chan.role }));   // the secret decides the role, not the phone
     }
-    fromPhone(p, env, route) {
-      if (env.k === 'hb') this.reply(p, { p: p.id, k: 'hb' }, route);
-      else if (env.k === 'offer') this.answer(p, env.d);
-      else if (env.k === 'm' && env.d) this.on.message(Object.assign({}, env.d, { from: p.chan.role }));   // the secret decides the role, not the phone
-    }
-    reply(p, env, route) {
-      if (route === 'direct' && p.dc && p.dc.readyState === 'open') { dcSend(p.dc, env); this.stats.directOut++; }
-      else if (p.via) this.toRelay([p.via], p.chan, p.chan.topic + '/down', env);
-    }
-    async answer(p, offer) {
-      if (!canDirect() || !offer) return;
-      this.drop(p);
-      const pc = p.pc = new RTCPeerConnection({ iceServers: ICE });
-      pc.ondatachannel = e => {
-        const dc = e.channel;
-        dc.onopen = () => { if (p.pc === pc) p.dc = dc; };
-        dc.onmessage = dcReader(env => { p.last = now(); this.stats.directIn++; this.fromPhone(p, env, 'direct'); });
-        dc.onclose = () => { if (p.dc === dc) p.dc = null; };
-      };
-      try {
-        await pc.setRemoteDescription(offer);
-        await pc.setLocalDescription(await pc.createAnswer());
-        await gathered(pc);
-        if (p.pc === pc) this.reply(p, { p: p.id, k: 'answer', d: { type: 'answer', sdp: pc.localDescription.sdp } }, 'relay');
-      } catch (e) { this.drop(p); }                          // no direct link: the relay carries on
-    }
-    drop(p) { if (p.pc) { try { p.pc.close(); } catch (e) { /* closing */ } } p.pc = null; p.dc = null; }
 
     send(msg) {
       if (!this.chans) return;
@@ -295,11 +231,7 @@
         if (chan.role === 'buzzer' && msg.type === 'pong') return;
         const env = { k: 'm', d: chan.role === 'buzzer' ? forBuzzer(msg) : msg };
         const via = new Set();
-        this.phones.forEach(p => {
-          if (p.chan !== chan) return;
-          if (p.dc && p.dc.readyState === 'open') { try { dcSend(p.dc, env); this.stats.directOut++; } catch (e) { /* the relay has it if needed */ } }
-          if (p.via && now() - p.relayAt < 15000) via.add(p.via);   // this phone is listening on the relay
-        });
+        this.phones.forEach(p => { if (p.chan === chan && p.via && now() - p.last < 15000) via.add(p.via); });
         this.toRelay([...via], chan, chan.topic + '/down', env);
       });
     }
@@ -312,8 +244,7 @@
     constructor(role, room, key, on) {
       super(on);
       this.role = role; this.id = randomId(10);
-      this.via = null; this.relayRx = 0; this.directRx = 0; this.up = false;
-      this.pc = null; this.dc = null; this.directTries = 0; this.directAt = 0;
+      this.via = null; this.heard = 0; this.up = false;
       this.waiting = [];
       this.start(room, key);
     }
@@ -341,61 +272,29 @@
       const env = await open(this.chan.key, bytes);
       if (!env || broker.closed) return;
       if (env.p && env.p !== this.id) return;                // meant for another phone
-      this.stats.relayIn++;
-      this.relayRx = now();
+      this.stats.in++;
+      this.heard = now();
       if (!this.via) {
         this.via = broker; this.searching = false; this.waiting = [];
         this.brokers.forEach(b => { if (b !== broker) b.close(); });
         this.brokers = [broker];
       }
-      this.alive();
-      if (env.k === 'answer' && this.pc && this.pc.signalingState === 'have-local-offer') this.pc.setRemoteDescription(env.d).catch(() => this.dropDirect());
-      this.fromBoard(env);
-    }
-    fromBoard(env) { if (env.k === 'm' && env.d) this.on.message(Object.assign({}, env.d, { from: 'display' })); }
-    alive() {
       if (!this.up) {
         this.up = true;
         this.on.status({ online: true, mode: 'online', denied: false, display: 1 });
         this.on.open();
       }
-      if (!this.pc && canDirect() && this.directTries < 4 && now() - this.directAt > 4000 * Math.pow(3, this.directTries)) this.goDirect();
+      if (env.k === 'm' && env.d) this.on.message(Object.assign({}, env.d, { from: 'display' }));
     }
-    directFresh() { return !!(this.dc && this.dc.readyState === 'open') && now() - this.directRx < 7000; }
     beat() {
       if (document.hidden) return;
-      const heard = Math.max(this.relayRx, this.directRx);
-      if (this.up && now() - heard > 9000) { this.up = false; this.on.status({ online: false, display: 0 }); }
-      if (now() - heard > 9000 && !this.searching) { this.dropDirect(); this.search(); }
-      if (this.searching && now() - heard > 9000) this.brokers.forEach(b => { if (!b.ready && b.tries > 3) b.kick(); });
+      const quiet = now() - this.heard > 9000;
+      if (this.up && quiet) { this.up = false; this.on.status({ online: false, display: 0 }); }
+      if (quiet && !this.searching) this.search();
       this.post({ p: this.id, k: 'hb' });
     }
 
-    async goDirect() {
-      this.directTries++; this.directAt = now();
-      const pc = this.pc = new RTCPeerConnection({ iceServers: ICE });
-      const dc = pc.createDataChannel('ss');
-      const give = setTimeout(() => { if (this.pc === pc && !this.dc) this.dropDirect(); }, 15000);
-      dc.onopen = () => { if (this.pc !== pc) return; clearTimeout(give); this.dc = dc; this.directRx = now(); this.directTries = 1; };
-      dc.onmessage = dcReader(env => { this.directRx = now(); this.stats.directIn++; this.alive(); this.fromBoard(env); });
-      dc.onclose = () => { if (this.dc === dc) this.dropDirect(); };
-      pc.onconnectionstatechange = () => { if (this.pc === pc && pc.connectionState === 'failed') this.dropDirect(); };
-      try {
-        await pc.setLocalDescription(await pc.createOffer());
-        await gathered(pc);
-        if (this.pc === pc) this.post({ p: this.id, k: 'offer', d: { type: 'offer', sdp: pc.localDescription.sdp } });
-      } catch (e) { this.dropDirect(); }
-    }
-    dropDirect() {
-      const pc = this.pc;
-      this.pc = null; this.dc = null; this.directAt = now();
-      if (pc) { try { pc.close(); } catch (e) { /* closing */ } }
-    }
-
-    /** Direct when it is answering; otherwise the relay too (the TV ignores what it already has). */
     post(env) {
-      if (this.dc && this.dc.readyState === 'open') { try { dcSend(this.dc, env); this.stats.directOut++; } catch (e) { /* relay below */ } }
-      if (this.directFresh()) return true;
       const ready = this.brokers.filter(b => b.ready);
       this.toRelay(ready, this.chan, this.chan && this.chan.topic + '/up', env);
       return ready.length > 0;
@@ -408,9 +307,7 @@
     }
     /** The phone woke up, or the board stopped answering. */
     reconnect() {
-      if (!this.chan || this.directFresh()) return;
-      if (now() - this.relayRx < 4000) return;                               // the relay is fine
-      this.dropDirect(); this.directTries = Math.min(this.directTries, 1);
+      if (!this.chan || now() - this.heard < 4000) return;                   // the connection is fine
       if (this.searching) { this.brokers.forEach(b => b.kick()); return; }
       this.search();
     }
