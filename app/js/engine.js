@@ -26,12 +26,13 @@
     { id: 'travel', name: 'Travel & Places', sub: 'Airports, holidays & landmarks' },
     { id: 'nature', name: 'Animals & Nature', sub: 'Pets, wild animals & the outdoors' },
     { id: 'fun', name: 'Sports, Games & Fun', sub: 'Sports, hobbies & free time' },
+    { id: 'islam', name: 'Islam', sub: 'Qur\'an & authentic Sunnah' },
     { id: 'arab', name: 'Home & Heritage', sub: 'A small sprinkle of UAE · Palestine · Jordan' },
     { id: 'custom', name: 'Our Family', sub: 'Your own questions' }
   ];
   // topics added after a settings file may have been saved: switched on once for existing players
-  const NEW_TOPICS = { 2: ['nature', 'fun'] };
-  const TOPICS_V = 2;
+  const NEW_TOPICS = { 2: ['nature', 'fun'], 3: ['islam'] };
+  const TOPICS_V = 3;
   const AUTO_POINTS = [36, 24, 15, 10, 7, 4, 3, 1];
 
   /** Clean up user-written questions: 2–8 answers, points descending (auto if blank). */
@@ -97,7 +98,7 @@
       const e = String(em[i] == null ? '' : em[i]).trim();
       return e && e.length <= 8 ? e : '';
     });
-    s.rounds = clamp(parseInt(s.rounds, 10) || DEFAULTS.rounds, 1, 10);
+    s.rounds = clamp(parseInt(s.rounds, 10) || DEFAULTS.rounds, 1, 20);
     if (['classic', 'flat', 'rising'].indexOf(s.scoring) < 0) s.scoring = 'classic';
     const valid = new Set(CATEGORIES.map(c => c.id));
     s.cats = (Array.isArray(s.cats) ? s.cats : DEFAULTS.cats).filter(c => valid.has(c));
@@ -615,7 +616,7 @@
       s.log = [];
       s.clock = null;
       s.lastStarter = null;
-      s.startedAt = Date.now();
+      s.startedAt = Math.max(Date.now(), (s.startedAt || 0) + 1);   // also the game's id: never the same twice
       advance(ctx.eng, s, ctx.fx);
     },
 

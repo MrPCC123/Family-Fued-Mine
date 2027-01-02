@@ -10,7 +10,7 @@ if it passes **all** of these checks.
    home, food, school, phones, travel, animals, sport, family life. Nothing
    that needs American (or any single country's) culture: no Thanksgiving,
    baseball, prom, trick-or-treating, school grades like "sophomore".
-   Not religion-themed or "Arab-stereotyped" either; the region appears only
+   Outside the *Islam* topic, not religion-themed, nor "Arab-stereotyped"; the region appears only
    as a light sprinkle in the small *Home & Heritage* topic.
 2. **Answerable in five seconds.** A cousin can blurt out three answers
    straight away. No trivia, no niche brands, no "name a 1980s band".
@@ -31,6 +31,18 @@ if it passes **all** of these checks.
 8. **Not a repeat.** If a new question would bring up the same answers as an
    existing one, drop it, or give both the same overlap group `g` so they
    never appear in the same game.
+
+## The Islam topic
+
+These have one more rule: **nothing goes in without a source.** Every answer needs a
+Qur'an verse, a hadith from Sahih al-Bukhari or Sahih Muslim, or one graded sahih or
+hasan. Leave out weak narrations and anything scholars differ on.
+
+Add the reference and a few words of the source text for each answer to
+`tools/islamic-sources.json`, then run `node tools/verify-islamic.js --doc`. It looks
+every answer up in the real text and rewrites [islamic-sources.md](islamic-sources.md).
+Also read the passage yourself: a matching word alone isn't proof. Don't rank things that
+shouldn't be ranked or buzzed (for example, the Names of Allah).
 
 ## Adding questions
 

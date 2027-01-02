@@ -1,0 +1,685 @@
+{
+  "i-pillars": {
+    "Prayer": ["b:8","prayers"],
+    "Fasting in Ramadan": ["b:8","Ramadan"],
+    "The Shahadah": ["b:8","testify"],
+    "Hajj": ["b:8","Hajj"],
+    "Zakat": ["b:8","Zakat"]
+  },
+  "i-faith": {
+    "Belief in Allah": ["m:8","faith in Allah"],
+    "The angels": ["m:8","angels"],
+    "The books": ["m:8","Books"],
+    "The messengers": ["m:8","Apostles|Messengers"],
+    "The Last Day": ["m:8","Day of Judgment"],
+    "Divine decree (qadar)": ["m:8","Divine Decree"]
+  },
+  "i-five-prayers": {
+    "Fajr": ["m:612","morning prayer"],
+    "Maghrib": ["m:612","Maghrib"],
+    "Isha": ["m:612","night prayer"],
+    "Dhuhr": ["m:612","noon prayer"],
+    "Asr": ["m:612","afternoon prayer"]
+  },
+  "i-other-prayers": {
+    "Jumu'ah (Friday)": ["q:62:9","Jumu"],
+    "Taraweeh": ["b:2010","Ramadan"],
+    "Eid prayer": ["b:956","prayer"],
+    "Witr": ["b:998","witr"],
+    "Tahajjud": ["q:17:79","additional"],
+    "Janazah (funeral)": ["b:1325","funeral"],
+    "Duha": ["b:1178","Duha"],
+    "Istikharah": ["b:1166","Istikhara"]
+  },
+  "i-prophets": {
+    "Muhammad ﷺ": ["q:48:29","Muhammad"],
+    "Musa (Moses)": ["q:19:51","Moses"],
+    "Ibrahim (Abraham)": ["q:19:41","Abraham"],
+    "Isa (Jesus)": ["q:6:85","Jesus"],
+    "Yusuf (Joseph)": ["q:6:84","Joseph"],
+    "Nuh (Noah)": ["q:6:84","Noah"],
+    "Adam": ["q:3:33","Adam"],
+    "Yunus (Jonah)": ["q:6:86","Jonah"]
+  },
+  "i-prophet-sons": {
+    "Yusuf (Joseph)": ["b:3382","Joseph|Yusuf"],
+    "Ismail (Ishmael)": ["q:14:39","Ishmael"],
+    "Ishaq (Isaac)": ["q:37:112","Isaac, a prophet"],
+    "Sulayman (Solomon)": ["q:38:30","David.*Solomon"],
+    "Yaqub (Jacob)": ["q:19:49","Isaac and Jacob"],
+    "Yahya (John)": ["q:19:7","John"]
+  },
+  "i-prophet-jobs": {
+    "Shepherd": ["b:2262","shepherd"],
+    "Carpenter": ["m:2379","carpenter"],
+    "King": ["q:2:251","kingship"],
+    "Building a ship": ["q:11:37","construct the ship"],
+    "Making armour": ["q:21:80","coats of armor"]
+  },
+  "i-angels": {
+    "Jibril (Gabriel)": ["q:2:98","Gabriel"],
+    "Mika'il (Michael)": ["q:2:98","Michael"],
+    "The Angel of Death": ["q:32:11","angel of death"],
+    "Israfil": ["m:770","Israfil"],
+    "Malik": ["q:43:77","Malik"],
+    "Munkar and Nakir": ["t:1071","Munkar.*Nakir"],
+    "Harut and Marut": ["q:2:102","Marut"]
+  },
+  "i-angels-do": {
+    "Glorify Allah": ["q:21:20","They exalt"],
+    "Record our deeds": ["q:82:11","recording"],
+    "Bring revelation": ["q:16:2","angels"],
+    "Take the souls": ["q:32:11","take you"],
+    "Pray for the believers": ["q:40:7","forgiveness"],
+    "Carry the Throne": ["q:69:17","Throne"]
+  },
+  "i-books": {
+    "The Qur'an": ["q:2:185","Qur"],
+    "The Torah": ["q:5:44","Torah"],
+    "The Injil (Gospel)": ["q:5:46","Gospel"],
+    "The Zabur (Psalms)": ["q:17:55","Psalms"],
+    "Scrolls of Ibrahim": ["q:87:19","scriptures of Abraham"]
+  },
+  "i-wudu": {
+    "Face": ["q:5:6","faces"],
+    "Hands": ["b:159","hands"],
+    "Feet": ["q:5:6","feet"],
+    "Arms": ["q:5:6","forearms"],
+    "Mouth": ["b:159","mouth"],
+    "Head": ["q:5:6","heads"],
+    "Nose": ["b:159","nose"],
+    "Ears": ["t:36","ears"]
+  },
+  "i-prayer-moves": {
+    "Sujood (prostration)": ["b:757","prostrat"],
+    "Ruku (bowing)": ["b:757","bow"],
+    "Standing": ["b:757","stand"],
+    "Sitting": ["b:757","sit"],
+    "Raising the hands": ["b:735","raise both his hands"],
+    "Turning for the salam": ["m:582","right.*left"]
+  },
+  "i-prayer-words": {
+    "Al-Fatihah": ["b:756","Fatiha"],
+    "\"Allahu Akbar\"": ["b:789","takbir"],
+    "\"Subhana Rabbiyal A'la\"": ["m:772","Most High"],
+    "The tashahhud": ["b:831","testify"],
+    "\"Ameen\"": ["b:780","Amin"],
+    "Salawat on the Prophet": ["b:3370","blessings|Send"],
+    "The final salam": ["m:582","salutation|taslim"]
+  },
+  "i-prayer-ready": {
+    "Make wudu": ["q:5:6","wash your faces"],
+    "Face the qiblah": ["q:2:144","turn your face"],
+    "Wear proper clothes": ["q:7:31","adornment"],
+    "Wait for its time": ["q:4:103","specified times"],
+    "Make the intention": ["b:1","intentions"]
+  },
+  "i-adhan": {
+    "\"Allahu Akbar\"": ["m:379","Allah is the Greatest"],
+    "\"Hayya 'ala as-salah\"": ["m:379","Come to the prayer"],
+    "\"Hayya 'ala al-falah\"": ["m:379","Come to (the )?(success|salvation)"],
+    "The Shahadah": ["m:379","testify"],
+    "\"La ilaha illa Allah\"": ["m:379","no god but Allah"],
+    "Better than sleep (Fajr)": ["d:500","better than sleep"]
+  },
+  "i-after-prayer": {
+    "\"Astaghfirullah\"": ["m:591","forgiveness"],
+    "\"Subhan Allah\"": ["m:597","extols"],
+    "\"Alhamdulillah\"": ["m:597","prais"],
+    "\"Allahu Akbar\"": ["m:597","great"],
+    "\"La ilaha illa Allah\"": ["m:594","no god but Allah"]
+  },
+  "i-mosque-manners": {
+    "Keep it clean": ["b:415","mosque"],
+    "Listen to the khutbah": ["b:934","quiet|silent"],
+    "Pray two rak'ahs first": ["b:444","two rak"],
+    "Say the dua to enter": ["m:713","mercy"],
+    "Walk there calmly": ["b:636","calm"],
+    "No garlic smell": ["b:853","garlic"]
+  },
+  "i-mosques": {
+    "Al-Masjid al-Haram": ["b:1189","Masjid.al.Haram"],
+    "Al-Masjid an-Nabawi": ["b:1189","Mosque of Allah"],
+    "Al-Masjid al-Aqsa": ["b:1189","Aqsa"],
+    "Masjid Quba": ["b:1193","Quba"]
+  },
+  "i-haram-see": {
+    "The Ka'bah": ["q:5:97","Ka"],
+    "The Black Stone": ["b:1597","Black Stone"],
+    "Zamzam water": ["b:1637","Zam.?zam"],
+    "Maqam Ibrahim": ["q:2:125","standing place of Abraham"],
+    "Safa and Marwah": ["q:2:158","Marwah"],
+    "The Ka'bah's cover": ["b:1592","cover"]
+  },
+  "i-hajj": {
+    "Tawaf around the Ka'bah": ["q:22:29","tawaf"],
+    "Stand at Arafah": ["q:2:198","Arafat"],
+    "Stone the Jamarat": ["b:1753","pebbles|stones"],
+    "Wear ihram": ["b:166","assume .?Ihram"],
+    "Walk Safa to Marwah": ["q:2:158","walking between"],
+    "Shave or cut hair": ["q:48:27","heads shaved"],
+    "Sacrifice an animal": ["q:22:28","sacrificial. animals"],
+    "Say the Talbiyah": ["b:1549","Labbaik"]
+  },
+  "i-ramadan": {
+    "Fast": ["q:2:185","fast"],
+    "Read the Qur'an": ["b:6","Qur"],
+    "Pray Taraweeh": ["b:37","prayers"],
+    "Give charity": ["b:6","generous"],
+    "Eat suhoor": ["b:1923","suhur|sahur"],
+    "Make dua": ["q:2:186","invocation|supplicant"],
+    "I'tikaf in the mosque": ["b:2026","I.?tikaf"],
+    "Perform Umrah": ["b:1782",".Umra"]
+  },
+  "i-fasting-leave": {
+    "Food": ["b:1894","food"],
+    "Drink": ["b:1894","drink"],
+    "Lying": ["b:1903","forged speech"],
+    "Fighting / arguing": ["b:1904","fight|quarrel"],
+    "Bad language": ["b:1894","foolishly|impudent"]
+  },
+  "i-no-fast": {
+    "Someone ill": ["q:2:185","ill"],
+    "A traveller": ["q:2:185","journey"],
+    "Young children": ["d:4403","boy|puberty"],
+    "Very old people": ["b:4505","old"],
+    "A pregnant woman": ["t:715","pregnant"],
+    "A nursing mother": ["t:715","suckling|breast|sick|nurs"]
+  },
+  "i-qadr": {
+    "The Qur'an came down": ["q:97:1","sent the Qur"],
+    "Better than 1,000 months": ["q:97:3","thousand months"],
+    "In the last ten nights": ["b:2020","last ten"],
+    "The angels descend": ["q:97:4","angels"],
+    "Peace until dawn": ["q:97:5","Peace"],
+    "Past sins forgiven": ["b:1901","forgiven"]
+  },
+  "i-eid": {
+    "Pray the Eid prayer": ["b:956","prayer"],
+    "Wear nice clothes": ["b:948","adorn|beautif"],
+    "Say the takbir": ["b:971","Takbir"],
+    "Greet each other": ["iqa:49014","greet"],
+    "Sacrifice (Eid al-Adha)": ["b:951","slaughter"],
+    "Zakat al-Fitr": ["b:1503","Fitr"],
+    "Eat dates (Eid al-Fitr)": ["b:953","dates"],
+    "Come home another way": ["b:986","different"]
+  },
+  "i-friday": {
+    "Go to Jumu'ah prayer": ["q:62:9","Jumu"],
+    "Read Surah Al-Kahf": ["iqa:10700","Kahf"],
+    "Take a bath (ghusl)": ["b:880","bath"],
+    "Listen to the khutbah": ["b:883","quiet|silent"],
+    "Send salawat": ["d:1047","blessings|invoke"],
+    "Make dua": ["b:935","asks"],
+    "Wear perfume": ["b:880","perfume"],
+    "Use a siwak": ["b:880","siwak"]
+  },
+  "i-surah-short": {
+    "Al-Fatihah": ["s:1","Fatihah"],
+    "Al-Ikhlas": ["s:112","Ikhlas"],
+    "An-Nas": ["s:114","Nas"],
+    "Al-Falaq": ["s:113","Falaq"],
+    "Al-Kawthar": ["s:108","Kawthar"],
+    "Al-'Asr": ["s:103","Asr"],
+    "Ya-Sin": ["s:36","Ya.?sin"],
+    "Al-Fil": ["s:105","Fil"]
+  },
+  "i-surah-prophet": {
+    "Yusuf": ["s:12","Yusuf"],
+    "Muhammad": ["s:47","Muhammad"],
+    "Ibrahim": ["s:14","Ibrahim"],
+    "Nuh": ["s:71","Nuh"],
+    "Yunus": ["s:10","Yunus"],
+    "Hud": ["s:11","Hud"]
+  },
+  "i-surah-animal": {
+    "Al-Baqarah (The Cow)": ["s:2","Cow"],
+    "Al-Fil (The Elephant)": ["s:105","Elephant"],
+    "An-Naml (The Ants)": ["s:27","Ant"],
+    "An-Nahl (The Bees)": ["s:16","Bee"],
+    "Al-'Ankabut (Spider)": ["s:29","Spider"],
+    "Al-An'am (The Cattle)": ["s:6","Cattle"]
+  },
+  "i-surah-sky": {
+    "Ash-Shams (The Sun)": ["s:91","Sun"],
+    "Al-Qamar (The Moon)": ["s:54","Moon"],
+    "An-Najm (The Star)": ["s:53","Star"],
+    "Al-Fajr (The Dawn)": ["s:89","Dawn"],
+    "Al-Layl (The Night)": ["s:92","Night"],
+    "Ad-Duha (Morning)": ["s:93","Morning"],
+    "Ar-Ra'd (The Thunder)": ["s:13","Thunder"]
+  },
+  "i-quran-animals": {
+    "Cow": ["q:2:67","cow"],
+    "Elephant": ["q:105:1","elephant"],
+    "Camel": ["q:88:17","camels"],
+    "Ant": ["q:27:18","ant"],
+    "Bee": ["q:16:68","bee"],
+    "Whale / fish": ["q:37:142","fish"],
+    "Spider": ["q:29:41","spider"],
+    "Dog": ["q:18:18","dog"]
+  },
+  "i-hadith-animals": {
+    "Cat": ["b:3318","cat"],
+    "Camel": ["b:5031","camel"],
+    "Dog": ["b:3321","dog"],
+    "Horse": ["b:2849","horse"],
+    "Sheep": ["b:2262","sheep"],
+    "Birds": ["t:2344","bird"],
+    "Ant": ["b:3019","ant"]
+  },
+  "i-quran-fruit": {
+    "Dates": ["q:19:25","dates"],
+    "Olives": ["q:95:1","olive"],
+    "Figs": ["q:95:1","fig"],
+    "Grapes": ["q:16:11","grapevines"],
+    "Pomegranates": ["q:55:68","pomegranates"]
+  },
+  "i-quran-food": {
+    "Honey": ["q:47:15","honey"],
+    "Milk": ["q:16:66","milk"],
+    "Meat": ["q:52:22","meat"],
+    "Water": ["q:56:68","water"],
+    "Onions": ["q:2:61","onions"],
+    "Lentils": ["q:2:61","lentils"],
+    "Garlic": ["q:2:61","garlic"],
+    "Bread": ["q:12:36","bread"]
+  },
+  "i-prophet-food": {
+    "Dates": ["b:5440","dates"],
+    "Milk": ["b:5610","milk"],
+    "Honey": ["b:5431","honey"],
+    "Meat": ["b:5408","shoulder|meat"],
+    "Pumpkin / gourd": ["b:5379","gourd"],
+    "Cucumber": ["b:5440","cucumber"]
+  },
+  "i-healing": {
+    "Honey": ["q:16:69","healing"],
+    "Black seed": ["b:5688","black cumin"],
+    "Reciting the Qur'an": ["q:17:82","healing"],
+    "Cupping (hijama)": ["b:5680","cupping"],
+    "Making dua": ["b:5743","cure|heal"],
+    "Ajwa dates": ["b:5445",".Ajwa"]
+  },
+  "i-haram-food": {
+    "Pork": ["q:5:3","swine"],
+    "Alcohol": ["q:5:90","intoxicants"],
+    "Blood": ["q:5:3","blood"],
+    "Animals found dead": ["q:5:3","dead animals"],
+    "Lions and predators": ["b:5530","fangs|beasts"]
+  },
+  "i-jannah": {
+    "Rivers": ["q:47:15","rivers"],
+    "Gardens": ["q:9:72","gardens"],
+    "Fruit": ["q:56:32","fruit"],
+    "Palaces": ["q:25:10","palaces"],
+    "Silk clothes": ["q:22:23","silk"],
+    "Gold bracelets": ["q:22:23","gold"],
+    "Couches to relax on": ["q:18:31","couches"]
+  },
+  "i-last-day": {
+    "The Horn is blown": ["q:39:68","Horn"],
+    "People leave the graves": ["q:36:51","graves"],
+    "Deeds are weighed": ["q:21:47","scales"],
+    "We get our records": ["q:69:19","record"],
+    "The sky splits": ["q:82:1","breaks apart"],
+    "Mountains crumble": ["q:101:5","wool"],
+    "The sun goes dark": ["q:81:1","sun"]
+  },
+  "i-signs": {
+    "The sun and moon": ["q:41:37","sun and moon"],
+    "Night and day": ["q:3:190","night and the day"],
+    "The sky": ["q:88:18","sky"],
+    "Mountains": ["q:88:19","mountains"],
+    "Rain": ["q:2:164","rain"],
+    "The stars": ["q:16:12","stars"],
+    "The wind": ["q:2:164","winds"]
+  },
+  "i-yusuf": {
+    "His brothers": ["q:12:8","brother"],
+    "The well": ["q:12:10","well"],
+    "A dream": ["q:12:4","stars"],
+    "Prison": ["q:12:33","prison"],
+    "His shirt": ["q:12:18","shirt"],
+    "The wolf": ["q:12:13","wolf"],
+    "The king": ["q:12:43","king"]
+  },
+  "i-musa": {
+    "Pharaoh": ["q:20:24","Pharaoh"],
+    "His staff": ["q:20:18","staff"],
+    "The sea parting": ["q:26:63","sea"],
+    "The magicians": ["q:20:70","magicians"],
+    "Baby in the river": ["q:20:39","river"],
+    "His brother Harun": ["q:20:30","Aaron"],
+    "A fire on the mountain": ["q:28:29","fire"]
+  },
+  "i-nuh": {
+    "The ark": ["q:11:37","ship"],
+    "The flood": ["q:29:14","flood"],
+    "Animals in pairs": ["q:11:40","two mates"],
+    "His son": ["q:11:42","son"],
+    "950 years of calling": ["q:29:14","fifty years"],
+    "People laughing at him": ["q:11:38","ridicule"]
+  },
+  "i-ibrahim": {
+    "The fire": ["q:21:69","fire"],
+    "Building the Ka'bah": ["q:2:127","foundations"],
+    "Breaking the idols": ["q:21:58","fragments"],
+    "The sacrifice": ["q:37:107","sacrifice"],
+    "His son Ismail": ["q:2:127","Ishmael"],
+    "Angels as guests": ["q:51:24","guests"],
+    "The four birds": ["q:2:260","four birds"]
+  },
+  "i-yunus": {
+    "The whale": ["q:37:142","fish"],
+    "His dua": ["q:21:87","no deity except You"],
+    "The ship": ["q:37:140","ship"],
+    "The darkness": ["q:21:87","darknesses"],
+    "A gourd plant": ["q:37:146","gourd"]
+  },
+  "i-sulayman": {
+    "The jinn": ["q:27:17","jinn"],
+    "Speech of the birds": ["q:27:16","birds"],
+    "The ant": ["q:27:18","ant"],
+    "The hoopoe": ["q:27:20","hoopoe"],
+    "The Queen of Sheba": ["q:27:23","woman ruling"],
+    "The wind": ["q:34:12","wind"],
+    "The throne": ["q:27:38","throne"]
+  },
+  "i-isa": {
+    "His mother Maryam": ["q:19:34","Mary"],
+    "Speaking as a baby": ["q:19:29","cradle"],
+    "Born with no father": ["q:3:47","no man"],
+    "Healing the sick": ["q:3:49","cure"],
+    "Raised up to Allah": ["q:4:158","raised him"],
+    "A bird made of clay": ["q:3:49","clay"],
+    "A table of food": ["q:5:114","table"]
+  },
+  "i-cave": {
+    "A long sleep": ["q:18:25","three hundred years"],
+    "Their dog": ["q:18:18","dog"],
+    "Young believers": ["q:18:13","youths"],
+    "Silver coins": ["q:18:19","silver"],
+    "Going to buy food": ["q:18:19","food"]
+  },
+  "i-kahf": {
+    "People of the Cave": ["q:18:9","companions of the cave"],
+    "Musa and Al-Khidr": ["b:122","Khadir|Khidr"],
+    "Dhul-Qarnayn": ["q:18:83","Dhul"],
+    "Man with two gardens": ["q:18:32","two gardens"]
+  },
+  "i-miracles": {
+    "The sea parting": ["q:26:63","parted"],
+    "Staff turned to a snake": ["q:20:20","snake"],
+    "The moon splitting": ["q:54:1","moon has split"],
+    "A cool fire": ["q:21:69","coolness"],
+    "Baby Isa speaking": ["q:19:30","servant of Allah"],
+    "The she-camel of Salih": ["q:7:73","she-camel"],
+    "The Night Journey": ["q:17:1","by night"]
+  },
+  "i-evil": {
+    "Pharaoh": ["q:28:4","corrupters"],
+    "Iblis": ["q:2:34","Iblees"],
+    "Abu Lahab": ["q:111:1","Lahab"],
+    "Qarun": ["q:28:76","Qarun"],
+    "Haman": ["q:28:8","Haman"],
+    "Jalut (Goliath)": ["q:2:250","Goliath"]
+  },
+  "i-nations": {
+    "The people of Nuh": ["q:54:9","Noah"],
+    "'Ad": ["q:54:18","Aad"],
+    "Thamud": ["q:54:23","Thamud"],
+    "The people of Lut": ["q:54:33","Lot"],
+    "Pharaoh's people": ["q:54:41","Pharaoh"],
+    "The people of Madyan": ["q:29:36","Madyan"]
+  },
+  "i-seerah": {
+    "The Hijrah to Madinah": ["b:3905","Medina"],
+    "The first revelation": ["b:3","Hira"],
+    "The Battle of Badr": ["q:3:123","Badr"],
+    "Isra and Mi'raj": ["b:3887","heaven"],
+    "Conquest of Makkah": ["b:4280","conquest"],
+    "The Battle of Uhud": ["b:4043","archers"],
+    "The Farewell Hajj": ["b:1691","last Hajj"]
+  },
+  "i-battles": {
+    "Badr": ["q:3:123","Badr"],
+    "Uhud": ["b:4043","Uhud|archers"],
+    "The Trench (Khandaq)": ["b:4101","Trench|Khandaq|digging"],
+    "Khaybar": ["b:4210","Khaibar"],
+    "Hunayn": ["q:9:25","Hunayn"],
+    "Tabuk": ["b:4418","Tabuk"]
+  },
+  "i-companions": {
+    "Abu Bakr": ["b:3675","Abu Bakr"],
+    "Umar": ["b:3675",".Umar"],
+    "Ali": ["b:3706",".Ali"],
+    "Uthman": ["b:3675",".Uthman"],
+    "Bilal": ["b:3754","Bilal"],
+    "Khalid ibn al-Walid": ["b:3757","Sword"],
+    "Abu Hurayrah": ["b:119","Abu Huraira"],
+    "Salman al-Farisi": ["b:1968","Salman"]
+  },
+  "i-ten": {
+    "Abu Bakr": ["t:3747","Abu Bakr"],
+    "Umar": ["t:3747",".Umar"],
+    "Uthman": ["t:3747",".Uthman"],
+    "Ali": ["t:3747",".Ali"],
+    "Talhah": ["t:3747","Talhah"],
+    "Az-Zubayr": ["t:3747","Zubair"],
+    "Sa'd ibn Abi Waqqas": ["t:3747","Sa.d bin Abi Waqqas"],
+    "Abdurrahman ibn Awf": ["t:3747","Rahman bin .Awf"]
+  },
+  "i-women": {
+    "Khadijah": ["b:3820","Khadija"],
+    "Maryam (Mary)": ["q:3:42","Mary"],
+    "Aisha": ["b:3770",".Aisha"],
+    "Fatimah": ["b:3624","Fatima|chief"],
+    "Asiyah": ["b:3411","Asia"],
+    "Hajar": ["b:3364","Ishmael"]
+  },
+  "i-prophet-family": {
+    "Khadijah": ["b:3818","Khadija"],
+    "Aisha": ["b:3895","your wife"],
+    "Fatimah": ["b:3767","Fatima"],
+    "Al-Hasan and Al-Husayn": ["b:3753","basils|flowers"],
+    "Ali": ["b:441","cousin"],
+    "Abu Talib": ["b:3883","uncle"],
+    "Hamzah": ["b:5100","Hamza"]
+  },
+  "i-qualities": {
+    "Truthful": ["b:4770","truth"],
+    "Merciful": ["q:21:107","mercy"],
+    "Good character": ["q:68:4","character"],
+    "Generous": ["b:6","generous"],
+    "Brave": ["b:3040","brave"],
+    "Gentle": ["q:3:159","lenient"],
+    "Shy / modest": ["b:3562","shi?y?er"]
+  },
+  "i-loved": {
+    "Prayer": ["n:3939","prayer"],
+    "Perfume": ["n:3939","perfume"],
+    "His family": ["b:3735","love"],
+    "Honey and sweet things": ["b:5431","honey"],
+    "Mount Uhud": ["b:4083","love"]
+  },
+  "i-places": {
+    "Makkah": ["q:48:24","Makkah"],
+    "Madinah": ["b:1889","Medina"],
+    "Jerusalem (Al-Quds)": ["q:17:1","Aqsa"],
+    "Mount Arafah": ["q:2:198","Arafat"],
+    "The Cave of Hira": ["b:3","Hira"],
+    "Mount Sinai": ["q:95:2","Sinai"]
+  },
+  "i-months": {
+    "Ramadan": ["q:2:185","Ramad"],
+    "Shawwal": ["m:1164","Shawwal"],
+    "Muharram": ["b:4662","Muharram"],
+    "Dhul-Hijjah": ["b:4662","Hijja"],
+    "Sha'ban": ["b:1969","Sha"],
+    "Rajab": ["b:4662","Rajab"],
+    "Safar": ["b:1564","Safar"]
+  },
+  "i-zakat": {
+    "The poor": ["q:9:60","poor"],
+    "The needy": ["q:9:60","needy"],
+    "Someone in debt": ["q:9:60","debt"],
+    "A stranded traveller": ["q:9:60","traveler"],
+    "Those who collect it": ["q:9:60","employed to collect"]
+  },
+  "i-good-to": {
+    "Parents": ["q:4:36","parents"],
+    "Neighbours": ["q:4:36","neighbor"],
+    "Orphans": ["q:4:36","orphans"],
+    "Relatives": ["q:4:36","relatives"],
+    "The needy": ["q:4:36","needy"],
+    "Travellers": ["q:4:36","traveler"]
+  },
+  "i-parents": {
+    "Speak kindly to them": ["q:17:23","noble word"],
+    "Care for them when old": ["q:17:23","old age"],
+    "Pray for them": ["q:17:24","have mercy"],
+    "Never say \"uff\"": ["q:17:23","uff"],
+    "Be grateful to them": ["q:31:14","grateful"],
+    "Be humble with them": ["q:17:24","humility"]
+  },
+  "i-muslim-rights": {
+    "Greet with salam": ["m:2162","greet|salut"],
+    "Visit them when ill": ["m:2162","ill|sick"],
+    "Answer the invitation": ["m:2162","invit"],
+    "Give good advice": ["m:2162","council|advice|counsel"],
+    "Follow the funeral": ["m:2162","funeral|bier"],
+    "Reply to a sneeze": ["m:2162","sneez"]
+  },
+  "i-charity": {
+    "Smiling": ["t:1956","smiling"],
+    "Helping someone": ["b:2989","help"],
+    "A kind word": ["b:2989","good word"],
+    "Clearing the road": ["b:2989","remov"],
+    "Planting a tree": ["b:2320","plant"],
+    "Feeding your family": ["b:55","family"]
+  },
+  "i-luqman": {
+    "Worship only Allah": ["q:31:13","associate"],
+    "Be good to parents": ["q:31:14","parents"],
+    "Pray": ["q:31:17","prayer"],
+    "Be patient": ["q:31:17","patient"],
+    "Don't be arrogant": ["q:31:18","self-deluded|boastful"],
+    "Lower your voice": ["q:31:19","lower your voice"]
+  },
+  "i-allah-loves": {
+    "The patient": ["q:3:146","steadfast|patient"],
+    "Those who do good": ["q:2:195","doers of good"],
+    "Those who repent": ["q:2:222","repentant"],
+    "Those who are fair": ["q:5:42","act justly"],
+    "The mindful (taqwa)": ["q:3:76","righteous|fear"],
+    "Those who trust Him": ["q:3:159","rely"]
+  },
+  "i-dont-do": {
+    "Backbite": ["q:49:12","backbite"],
+    "Make fun of them": ["q:49:11","ridicule"],
+    "Kill": ["q:17:33","kill"],
+    "Cheat in weighing": ["q:83:1","give less"],
+    "Spy on them": ["q:49:12","spy"],
+    "Call bad names": ["q:49:11","nicknames"],
+    "Think badly of them": ["q:49:12","assumption"]
+  },
+  "i-big-sins": {
+    "Shirk": ["b:2766","join others"],
+    "Killing": ["b:2766","kill"],
+    "Disobeying parents": ["b:2654","parents"],
+    "Giving false witness": ["b:2654","false"],
+    "Magic / sorcery": ["b:2766","sorcery"],
+    "Interest (riba)": ["b:2766","Riba|usury"],
+    "Taking orphans' money": ["b:2766","orphan"]
+  },
+  "i-hypocrite": {
+    "Lying": ["b:34","lie"],
+    "Breaking promises": ["b:33","promise"],
+    "Betraying trust": ["b:34","betray|dishonest"],
+    "Behaving badly in a row": ["b:34","quarrel"]
+  },
+  "i-sins-gone": {
+    "Repenting (tawbah)": ["q:25:70","repent"],
+    "The five prayers": ["m:233","five"],
+    "Hajj": ["b:1521","Hajj"],
+    "Fasting Ramadan": ["b:38","forgiven"],
+    "Giving charity": ["t:2616","charity"],
+    "Umrah": ["b:1773",".Umra"],
+    "Wudu": ["m:244","wash"],
+    "Patience in illness": ["b:5641","sins"]
+  },
+  "i-dua-times": {
+    "In sujood": ["m:482","prostrat"],
+    "Last part of the night": ["b:1145","last third"],
+    "On Friday": ["b:935","Friday"],
+    "Before the iqamah": ["t:212","not rejected"],
+    "Laylat al-Qadr": ["t:3513","Qadr"],
+    "The Day of Arafah": ["t:3585","Arafah"]
+  },
+  "i-dua-for": {
+    "Before sleeping": ["b:6312","bed"],
+    "Waking up": ["b:6312","got up|woke"],
+    "Before the bathroom": ["b:142","lavatory|answer the call"],
+    "Travelling": ["m:1342","journey"],
+    "Entering the mosque": ["m:713","mosque"],
+    "When it rains": ["b:1032","rain"],
+    "Leaving home": ["d:5095","house"],
+    "After the adhan": ["b:614","Adhan"]
+  },
+  "i-bismillah": {
+    "Before eating": ["b:5376","mention the name"],
+    "Leaving home": ["d:5095","name of Allah"],
+    "Entering home": ["m:2018","enters his house"],
+    "Before sleeping": ["b:6320","Bismika|Name"],
+    "Before wudu": ["d:101","name"],
+    "Slaughtering an animal": ["b:5498","name"]
+  },
+  "i-hamd": {
+    "After eating": ["m:2734","food|eat"],
+    "After sneezing": ["b:6224","sneez"],
+    "Waking up": ["b:6312","praise|Hamd"],
+    "After the prayer": ["m:597","prayer"],
+    "Wearing new clothes": ["d:4020","praise"]
+  },
+  "i-eating": {
+    "Say \"Bismillah\"": ["b:5376","mention the name"],
+    "Use the right hand": ["b:5376","right hand"],
+    "Say \"Alhamdulillah\"": ["m:2734","Hamdu"],
+    "Don't be wasteful": ["q:7:31","excess"],
+    "Eat what's nearest you": ["b:5376","nearer"],
+    "Never insult the food": ["b:5409","criticize"]
+  },
+  "i-sleeping": {
+    "Say a dua": ["b:6312","bed"],
+    "Read Ayat al-Kursi": ["b:2311","Kursi"],
+    "Read the last 3 surahs": ["b:5017","Ikhlas|Say"],
+    "Make wudu": ["b:247","ablution"],
+    "Lie on the right side": ["b:247","right side"],
+    "Dust off the bed": ["b:6320","shake out his bed"]
+  },
+  "i-daily-sunnah": {
+    "Say salam": ["m:54","salutation|peace"],
+    "Smile": ["t:1956","smiling"],
+    "Use a siwak": ["b:887","siwak"],
+    "Pray sunnah prayers": ["m:728","twelve"],
+    "Start with the right": ["b:168","right"],
+    "Say \"Bismillah\"": ["b:5376","name"]
+  },
+  "i-quran-manners": {
+    "Make wudu": ["iqa:10672","wudu"],
+    "Seek refuge in Allah": ["q:16:98","refuge"],
+    "Read slowly": ["q:73:4","measured"],
+    "Think about it": ["q:47:24","reflect"],
+    "A beautiful voice": ["b:5024","pleasant tone"],
+    "Listen quietly": ["q:7:204","listen"]
+  },
+  "i-shade": {
+    "A fair ruler": ["b:660","just ruler"],
+    "Youth who worships Allah": ["b:660","youth"],
+    "One who loves mosques": ["b:660","attached to the mosques"],
+    "One who gives in secret": ["b:660","secretly|left hand"],
+    "Friends for Allah's sake": ["b:660","love each other"],
+    "One who weeps in dhikr": ["b:660","tears"]
+  }
+}

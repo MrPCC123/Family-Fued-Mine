@@ -3,6 +3,29 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.6.0] — 2027-01-02
+
+More questions, a new Islam topic, and longer games.
+
+### Questions
+- **1,164 main questions** (was 763). The Lightning Round keeps its 165.
+- **Balanced topics:** Food & Drink, Family & Home, Kids & School, Phones & Modern
+  Life, Travel, Animals & Nature, and Sports, Games & Fun now have 128–131 each
+  (they ranged from 67 to 112). Everyday Life keeps its 162.
+- **New topic, Islam:** 82 questions, 519 answers. Every answer comes from the
+  Qur'an or an authentic hadith and was checked against that text. The list is in
+  [docs/islamic-sources.md](docs/islamic-sources.md). It is switched on once for
+  existing players, and can be switched off like any topic.
+
+### Game
+- **Up to 20 rounds:** 3, 4, 5, 6, 8, 10, 12, 15 or 20.
+- In games longer than 10 rounds the TV shows "Round 3 of 20" without the dots.
+- Arabic answers no longer lose the mark above an alef (آدم, أبو).
+
+### Tools
+- `tools/verify-islamic.js` checks every Islamic answer against its source.
+- Fixed a test that sometimes failed when two games finished in the same millisecond.
+
 ## [3.5.0] — 2027-01-01
 
 The game now has a web link: **https://mrpcc123.github.io/Family-Fued-Mine/**

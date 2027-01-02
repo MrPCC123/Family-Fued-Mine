@@ -535,6 +535,17 @@ test('a running countdown is cleared when the stage changes (face-off â†’ play â
   assert.strictEqual(g.s().clock, null, 'cleared when the steal starts');
 });
 
+test('a 20-round game on one topic never repeats a question', () => {
+  const g = newGame({ rounds: 20, lightning: false, cats: ['islam'], starts: 'turns' });
+  g.eng.dispatch({ c: 'start' });
+  for (let r = 0; r < 20; r++) {
+    g.eng.dispatch({ c: 'show' }); g.eng.dispatch({ c: 'reveal', i: 0 });
+    g.eng.dispatch({ c: 'award', team: r ? 0 : 1 }); g.eng.dispatch({ c: 'next' });
+  }
+  assert.strictEqual(g.s().screen, 'final');
+  assert.strictEqual(new Set(g.s().gameQ).size, 20);
+});
+
 test('presets produce valid settings', () => {
   const g = newGame();
   Object.values(g.ctx.SSEngine.PRESETS).forEach(p => {
@@ -547,7 +558,7 @@ test('presets produce valid settings', () => {
 test('settings are sanitised', () => {
   const g = newGame({ rounds: 99, teams: ['   ', 'A very very long team name that goes on'], cats: ['nope'], volume: 7 });
   const st = g.s().settings;
-  assert.strictEqual(st.rounds, 10);
+  assert.strictEqual(st.rounds, 20);
   assert.strictEqual(st.teams[0], 'Falcons');
   assert.ok(st.teams[1].length <= 22);
   assert.strictEqual(st.cats.length, g.ctx.SSEngine.CATEGORIES.length);

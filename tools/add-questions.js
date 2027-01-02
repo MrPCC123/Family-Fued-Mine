@@ -29,8 +29,8 @@ const FILES = {
   qa: path.join(ROOT, 'app', 'js', 'questions-ar.js'),
   ans: path.join(ROOT, 'app', 'js', 'answers-ar.js'),
 };
-const CATS = ['world', 'food', 'home', 'kids', 'modern', 'travel', 'nature', 'fun', 'arab'];
-const PREFIX = { world: 'w', food: 'f', home: 'h', kids: 'k', modern: 'm', travel: 't', nature: 'n', fun: 's', arab: 'ar' };
+const CATS = ['world', 'food', 'home', 'kids', 'modern', 'travel', 'nature', 'fun', 'islam', 'arab'];
+const PREFIX = { world: 'w', food: 'f', home: 'h', kids: 'k', modern: 'm', travel: 't', nature: 'n', fun: 's', islam: 'i', arab: 'ar' };
 const MAX_Q = 72, MAX_A = 30, SOFT_A = 24;
 
 const args = process.argv.slice(2);
@@ -211,6 +211,7 @@ CATS.forEach(cat => {
   const re = new RegExp(`^ {4}\\{ id: '(?:[^'\\\\]|\\\\.)+', (?:g: '[^']*', )?cat: '${cat}', `);
   let last = -1;
   qLines.forEach((l, i) => { if (re.test(l)) last = i; });
+  if (last < 0) last = qLines.findIndex(l => l.includes(`SECTION ${cat}`)); // a new topic: its heading
   if (last < 0) { console.log(`No ${cat} questions to put the new ones after`); process.exit(1); }
   qLines.splice(last + 1, 0, ...add.map(qLine));
 });
@@ -226,8 +227,9 @@ CATS.forEach(cat => {
   if (!add.length) return;
   let last = -1;
   arLines.forEach((l, i) => { const m = l.match(/^ {4}'([^']+)':/); if (m && catOf.get(m[1]) === cat) last = i; });
+  if (last < 0) last = arLines.findIndex(l => l.includes(`SECTION ${cat}`));
   if (last < 0) { console.log(`No ${cat} subtitles to put the new ones after`); process.exit(1); }
-  if (!arLines[last].trimEnd().endsWith(',')) arLines[last] = arLines[last].trimEnd() + ',';
+  if (!/[,/]$/.test(arLines[last].trimEnd())) arLines[last] = arLines[last].trimEnd() + ',';
   arLines.splice(last + 1, 0, ...add.map(q => `    ${jsStr(q.id)}: ${jsStr(q.qa)},`));
   add.forEach(q => catOf.set(q.id, cat));
 });

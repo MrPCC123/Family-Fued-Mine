@@ -14,9 +14,10 @@ Palestine and Jordan, and works anywhere.
   TV, and a dropped Wi-Fi connection heals itself. The screen stays on while you
   host. On a tablet (or a phone held sideways) the question and answers sit side
   by side
-- **928 questions:** 763 main and 165 Lightning Round questions. General,
+- **1,329 questions:** 1,164 main and 165 Lightning Round questions. General,
   everyday questions anyone can answer in a few seconds (not tied to any one
-  country), across nine topics, with a small sprinkle of easy ones about the UAE,
+  country), across ten topics. They include an Islam topic where every answer has its source
+  ([docs/islamic-sources.md](docs/islamic-sources.md)) and a small sprinkle of easy ones about the UAE,
   Palestine and Jordan
 - **Face-off or take turns:** play the classic face-off (first to tap answers),
   or let the teams simply take turns, one round each
@@ -121,10 +122,10 @@ and Kids (easy topics, simple scoring, longer Lightning timers).
 - Sound on/off, lobby music on/off, volume, and the ✕ sound: Game show (a soft
   "uh-uhh", the default), Soft horn, Marimba, Bubble or Beep-beep. Tapping one in
   the host menu plays it on the TV
-- Team names, number of rounds (3–8), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
+- Team names, number of rounds (3–20), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
 - Question topics: Everyday Life, Food & Drink, Family & Home, Kids & School,
   Phones & Modern Life, Travel & Places, Animals & Nature, Sports, Games & Fun,
-  Home & Heritage (a small sprinkle of UAE · Palestine · Jordan) and
+  Islam (Qur'an and authentic Sunnah), Home & Heritage (a small sprinkle of UAE · Palestine · Jordan) and
   **Our Family** (your own)
 - Lightning Round on/off, goal (150/200/250) and timers
 - Arabic subtitles for questions and answers (also on the setup screen),
