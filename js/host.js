@@ -377,7 +377,7 @@
           SSEngine.EMBLEMS.map(e => '<button class="emb' + (st.emblems[i] === e ? ' on' : '') + '" data-emb="' + i + '" data-val="' + e + '">' + e + '</button>').join('') +
           '</div></div>').join('') + '</div>' +
         '<div class="field"><div class="lbl">Who answers first each round?</div>' + seg('starts', [['faceoff', '⚡ Face-off<small>one player each, first to tap</small>'], ['turns', '🔁 Take turns<small>teams alternate rounds</small>']], st.starts) + '</div>' +
-        '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8'], [10, '10'], [12, '12'], [15, '15'], [20, '20']], st.rounds) + '</div>' +
+        '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', SSEngine.ROUND_CHOICES.map(n => [n, String(n)]), st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
         '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
         '<div class="grid2 mt">' + btn('✎ Our own questions', 'data-ui="custom"', 'sm') + btn(META.rules ? 'Hide rules on TV' : '📖 Show rules on TV', 'data-c="rules"', 'sm') + '</div>' +
@@ -773,7 +773,7 @@
       '</div>';
     if (S.screen !== 'lobby') {
       h += '<div class="sec"><div class="lbl">Game</div>' +
-        (S.screen === 'board' || S.screen === 'intro' ? btn('Add one more round', 'data-c="settings-rounds" data-delta="1"') + '<div class="mt"></div>' : '') +
+        ((S.screen === 'board' || S.screen === 'intro') && S.settings.rounds <= 18 ? btn('Add two more rounds', 'data-c="settings-rounds"') + '<div class="mt"></div>' : '') +
         (S.screen === 'board' || S.screen === 'intro' ? btn('End the game now → results', 'data-c="finish" data-confirm="End the main game now and go to the results?"') + '<div class="mt"></div>' : '') +
         btn('↻ Restart game (scores to 0)', 'data-c="start" data-confirm="Restart the game? Scores go back to 0."') + '<div class="mt"></div>' +
         btn('⌂ Back to setup', 'data-c="lobby" data-confirm="Leave this game and go back to setup?"') + '</div>';
@@ -912,7 +912,7 @@
     ['i', 'team', 'n', 'q', 'sec', 'delta'].forEach(k => { if (t.dataset[k] !== undefined) args[k] = Number(t.dataset[k]); });
     if (t.dataset.play !== undefined) args.play = t.dataset.play === '1';
     if (t.dataset.act) args.act = t.dataset.act;
-    if (c === 'settings-rounds') { setSettings({ rounds: S.settings.rounds + 1 }); toast('Added a round'); return; }
+    if (c === 'settings-rounds') { setSettings({ rounds: S.settings.rounds + 2 }); toast('Added two rounds'); return; }
     if (['start', 'lobby', 'finish', 'award', 'resetQuestions'].indexOf(c) >= 0) closeSheet();
     if (c === 'start' || c === 'lobby') { ui.lnText = {}; ui.preview = false; }
     send(c, args);
