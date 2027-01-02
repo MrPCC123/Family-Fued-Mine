@@ -115,14 +115,14 @@ the board, count it. **Mistake? Tap ↶ Undo.** Every action can be undone.
 ## Settings
 
 From the phone (☰ menu) or the laptop (press **S** or the ⚙ gear). The phone's
-setup screen also has **one-tap presets**: Quick (3 rounds), Classic (4), Long (6)
+setup screen also has **one-tap presets**: Quick (2 rounds), Classic (4), Long (6)
 and Kids (easy topics, simple scoring, longer Lightning timers).
 
 - Who answers first each round: **Face-off** or **Take turns**
 - Sound on/off, lobby music on/off, volume, and the ✕ sound: Game show (a soft
   "uh-uhh", the default), Soft horn, Marimba, Bubble or Beep-beep. Tapping one in
   the host menu plays it on the TV
-- Team names, number of rounds (3–20), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
+- Team names, number of rounds (2–20, always even so both teams start equally often), scoring (Classic ×1 ×1 ×2 ×3, Rising, Simple)
 - Question topics: Everyday Life, Food & Drink, Family & Home, Kids & School,
   Phones & Modern Life, Travel & Places, Animals & Nature, Sports, Games & Fun,
   Islam (Qur'an and authentic Sunnah), Home & Heritage (a small sprinkle of UAE · Palestine · Jordan) and

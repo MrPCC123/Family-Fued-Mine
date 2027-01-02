@@ -555,6 +555,15 @@ test('presets produce valid settings', () => {
   });
 });
 
+test('rounds are always even: every choice, every preset, and odd numbers saved by older versions', () => {
+  const g = newGame({ rounds: 15 });
+  const E = g.ctx.SSEngine;
+  E.ROUND_CHOICES.forEach(n => assert.strictEqual(n % 2, 0, n + ' is odd'));
+  Object.values(E.PRESETS).forEach(p => assert.ok(E.ROUND_CHOICES.includes(p.settings.rounds), p.label));
+  const again = new E(g.ctx.SS_QUESTIONS, {});   // the same browser storage, opened with this version
+  assert.strictEqual(again.state.settings.rounds, 16);
+});
+
 test('settings are sanitised', () => {
   const g = newGame({ rounds: 99, teams: ['   ', 'A very very long team name that goes on'], cats: ['nope'], volume: 7 });
   const st = g.s().settings;

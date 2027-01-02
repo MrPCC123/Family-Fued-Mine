@@ -33,6 +33,8 @@
   // topics added after a settings file may have been saved: switched on once for existing players
   const NEW_TOPICS = { 2: ['nature', 'fun'], 3: ['islam'] };
   const TOPICS_V = 3;
+  // always even, so that in Take turns both teams start the same number of rounds
+  const ROUND_CHOICES = [2, 4, 6, 8, 10, 12, 16, 20];
   const AUTO_POINTS = [36, 24, 15, 10, 7, 4, 3, 1];
 
   /** Clean up user-written questions: 2–8 answers, points descending (auto if blank). */
@@ -173,6 +175,8 @@
         this.s = freshState(settings);
         this.resumed = false;
       }
+      // an odd number saved by an older version goes up to the next even one
+      if (this.s.settings.rounds % 2) this.s.settings.rounds++;
     }
 
     rebuildBank() {
@@ -998,8 +1002,9 @@
   }
 
   // One-tap setups for the host's setup screen
+  Engine.ROUND_CHOICES = ROUND_CHOICES;
   Engine.PRESETS = {
-    quick: { label: 'Quick', sub: '3 rounds · ~15 min', settings: { rounds: 3, scoring: 'classic', lightning: true } },
+    quick: { label: 'Quick', sub: '2 rounds · ~10 min', settings: { rounds: 2, scoring: 'classic', lightning: true } },
     classic: { label: 'Classic', sub: '4 rounds · ~25 min', settings: { rounds: 4, scoring: 'classic', lightning: true } },
     long: { label: 'Long', sub: '6 rounds · ~40 min', settings: { rounds: 6, scoring: 'classic', lightning: true } },
     kids: { label: 'Kids', sub: 'Easy topics', settings: { rounds: 4, scoring: 'flat', lightning: true, target: 150, times: [25, 30], cats: ['kids', 'world', 'food', 'home', 'nature', 'fun', 'custom'] } }

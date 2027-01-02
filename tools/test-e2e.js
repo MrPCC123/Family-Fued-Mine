@@ -112,9 +112,9 @@ async function step(name, fn) {
       await waitFor(board, () => /Eagles/.test(document.getElementById('lobbyTeam0').textContent), null, 'team name on TV');
     });
 
-    await step('Quick preset → 3 rounds', async () => {
+    await step('Quick preset → 2 rounds', async () => {
       await tap(host, '[data-preset=quick]');
-      await waitFor(board, () => window.SSDisplay.engine.state.settings.rounds === 3, null, 'rounds = 3');
+      await waitFor(board, () => window.SSDisplay.engine.state.settings.rounds === 2, null, 'rounds = 2');
     });
 
     await step('start → round intro → question on the board', async () => {
@@ -268,9 +268,8 @@ async function step(name, fn) {
       await waitFor(board, q => document.getElementById('qText').textContent === q, pick, 'picked question on TV');
     });
 
-    await step('clear the board to win rounds 2 and 3', async () => {
-      for (let round = 2; round <= 3; round++) {
-        if (round === 3) { await tap(host, '[data-c=next]'); await tap(host, '[data-c=show]'); }
+    await step('clear the board to win round 2', async () => {
+      for (let round = 2; round <= 2; round++) {
         await tap(host, '[data-c=buzz][data-team="0"]');
         await tap(host, '[data-c=reveal][data-i="0"]');
         await tap(host, '[data-c=decide][data-play="1"]');
@@ -305,7 +304,7 @@ async function step(name, fn) {
 
     await step('winner screen with round summary, recorded in history', async () => {
       await tap(host, '[data-c=next]');
-      await waitFor(board, () => document.querySelector('#scr-final.active') && document.querySelectorAll('#finRounds span').length === 3, null, 'final + 3 round chips');
+      await waitFor(board, () => document.querySelector('#scr-final.active') && document.querySelectorAll('#finRounds span').length === 2, null, 'final + 2 round chips');
       const games = await board.evaluate(() => window.SSDisplay.engine.games.length);
       assert.strictEqual(games, 1);
       // …and kept in the game folder too (so questions don't repeat in another browser)

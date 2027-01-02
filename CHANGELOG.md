@@ -3,6 +3,13 @@
 All notable changes to Survey Showdown. Versions are git tags. Run `git log`
 for every commit.
 
+## [3.6.1] — 2027-01-02
+
+- **Rounds are always even:** 2, 4, 6, 8, 10, 12, 16 or 20, so in Take turns both teams
+  start the same number of rounds. The Quick preset is now 2 rounds (was 3), and an odd
+  number saved earlier goes up to the next even one.
+- The host menu adds two rounds at a time during a game, instead of one.
+
 ## [3.6.0] — 2027-01-02
 
 More questions, a new Islam topic, and longer games.
