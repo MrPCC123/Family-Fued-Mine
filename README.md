@@ -45,7 +45,8 @@ the TV, click once, and scan the QR code with the host's phone. It works on any 
 mobile data; both need internet. No internet? Use START GAME on the home Wi-Fi instead.
 
 To put a newer version on the link: `node tools/publish.js "what changed"` (uploads only
-the `app/` files, to github.com/MrPCC123/Family-Fued-Mine; this project's history stays local).
+the `app/` files, to the `gh-pages` branch of github.com/MrPCC123/Family-Fued-Mine; the whole
+project is on `main`).
 Test it with `node tools/test-online.js`.
 
 ## Quick start

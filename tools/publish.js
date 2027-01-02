@@ -1,7 +1,7 @@
 // Publishes the game (the app/ folder only) to the family's web link on GitHub Pages:
 //   https://mrpcc123.github.io/Family-Fued-Mine/
 // Run: node tools/publish.js "what changed"
-// Uses this PC's saved GitHub sign-in. The project's own history stays local.
+// Only the website branch (gh-pages) is updated; the project itself is on main.
 'use strict';
 const { execFileSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path');
@@ -11,8 +11,7 @@ const note = process.argv[2] || 'Update the game';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ss-publish-'));
 const git = (...a) => execFileSync('git', ['-C', dir, ...a], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
-execFileSync('git', ['clone', '-q', REPO, dir], { stdio: 'inherit' });
-git('checkout', '-q', '-B', 'main');
+execFileSync('git', ['clone', '-q', '--single-branch', '--branch', 'gh-pages', REPO, dir], { stdio: 'inherit' });
 fs.readdirSync(dir).forEach(f => { if (f !== '.git') fs.rmSync(path.join(dir, f), { recursive: true }); });
 fs.cpSync(APP, dir, { recursive: true });
 
@@ -32,7 +31,6 @@ fs.writeFileSync(path.join(dir, 'README.md'), [
 ].join('\n'));
 git('add', '-A');
 git('-c', 'user.name=MrPCC123', '-c', 'user.email=MrPCC123@users.noreply.github.com', 'commit', '-q', '-m', note);
-git('push', '-q', 'origin', 'main');
-git('push', '-q', '-f', 'origin', 'main:gh-pages');       // the website is served from this branch
+git('push', '-q', 'origin', 'gh-pages');                  // the website is served from this branch
 console.log('Published ' + git('rev-parse', '--short', 'HEAD') + ' (version ' + v + ')');
 fs.rmSync(dir, { recursive: true, force: true });
