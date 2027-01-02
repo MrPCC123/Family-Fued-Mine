@@ -285,7 +285,7 @@ body.reduce .front::after { animation: none; }
 .tile.has-ar .back .ans-text { flex: none; max-height: 64px; }
 .tile.has-ar .back .ans-ar {
   display: block; width: 100%; font-size: 32px; font-weight: 700; line-height: 1.12; text-align: left;
-  color: #DCE7FF; opacity: 0.92; white-space: nowrap; overflow: hidden;
+  color: #DCE7FF; opacity: 0.92; white-space: nowrap; overflow: hidden; padding-top: 8px; margin-top: -8px;   /* room for the hamza and madda above an alef */
 }
 .tile.late .back .ans-text { color: rgba(244, 247, 255, 0.82); text-shadow: none; }
 .tile.late .back .ans-ar { color: rgba(220, 231, 255, 0.7); }
@@ -394,7 +394,7 @@ body.locked:not([data-screen=lobby]) #toast { top: 96px; }
 .ln-row.shown .ln-ans span { opacity: 1; transform: none; }
 .ln-row .ln-ans .ln-ar {
   display: block; margin-top: 2px; font-size: 30px; line-height: 1.15; font-weight: 700; text-align: left;
-  color: #DCE7FF; opacity: 0.88; overflow: hidden; text-overflow: ellipsis;
+  color: #DCE7FF; opacity: 0.88; overflow: hidden; text-overflow: ellipsis; padding-top: 8px; margin-top: -8px;
 }
 .ln-row.shown { background: linear-gradient(180deg, rgba(60, 123, 255, 0.55), rgba(28, 69, 186, 0.6)); border-color: rgba(196, 214, 255, 0.5); }
 .ln-row .ln-pts { display: grid; place-items: center; font-size: 56px; font-weight: 800; background: rgba(4, 10, 28, 0.5); color: transparent; transition: background 0.4s, color 0.4s; font-variant-numeric: tabular-nums; }

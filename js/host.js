@@ -377,7 +377,7 @@
           SSEngine.EMBLEMS.map(e => '<button class="emb' + (st.emblems[i] === e ? ' on' : '') + '" data-emb="' + i + '" data-val="' + e + '">' + e + '</button>').join('') +
           '</div></div>').join('') + '</div>' +
         '<div class="field"><div class="lbl">Who answers first each round?</div>' + seg('starts', [['faceoff', '⚡ Face-off<small>one player each, first to tap</small>'], ['turns', '🔁 Take turns<small>teams alternate rounds</small>']], st.starts) + '</div>' +
-        '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']], st.rounds) + '</div>' +
+        '<div class="field"><div class="lbl">Rounds</div>' + seg('rounds', [[3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8'], [10, '10'], [12, '12'], [15, '15'], [20, '20']], st.rounds) + '</div>' +
         '<div class="field"><div class="lbl">Points</div>' + seg('scoring', [['classic', 'Classic<small>last rounds ×2, ×3</small>'], ['rising', 'Rising<small>×1, ×2, ×3…</small>'], ['flat', 'Simple<small>all ×1</small>']], st.scoring) + '</div>' +
         '<div class="field"><div class="lbl">Question topics</div><div class="chips">' + CATS.filter(c => c.id !== 'custom' || (META.custom || []).length).map(catChip).join('') + '</div>' +
         '<div class="grid2 mt">' + btn('✎ Our own questions', 'data-ui="custom"', 'sm') + btn(META.rules ? 'Hide rules on TV' : '📖 Show rules on TV', 'data-c="rules"', 'sm') + '</div>' +
